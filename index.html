@@ -2,193 +2,46 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Kappys spelhörna</title>
-<meta name="claude:search" content="A cozy game menu in Swedish where a capybara named Kappy relaxes in a hot spring at sunset and invites you to pick a mini game: a fruit-sorting puzzle or a pizza bakery where you build the one pizza Kappy ordered. Kid-friendly, made for iPad.">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kappy">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Webbspel</title>
 <meta name="theme-color" content="#ffe2c2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#4a2a17;--accent:#ff7a3d;
-  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:linear-gradient(180deg,#ffe9cf,#ffd9b8 55%,#ffc6a3);color:var(--ink);
-  font:17px/1.4 Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;padding:0}
-svg{display:block}
-
-#app{position:fixed;inset:0;display:grid;
-  grid-template-rows:auto minmax(0,1fr) minmax(200px,36%);grid-template-areas:"head" "games" "scene";
-  padding:calc(var(--safe-t) + 14px) calc(var(--safe-r) + 16px) 0 calc(var(--safe-l) + 16px)}
-header{grid-area:head;display:flex;align-items:center;gap:12px}
-h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a;font-weight:700}
-.ib{height:48px;border-radius:16px;background:#fff8;display:flex;align-items:center;gap:6px;padding:0 14px;font-weight:600;box-shadow:0 2px 0 #0001}
-.ib svg{width:24px;height:24px}
-#games{grid-area:games;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;align-content:center;padding:14px 0;overflow:auto}
-.game{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:16px 20px;box-shadow:0 8px 0 #e9a77a;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s;min-height:132px}
-.game:active{transform:translateY(5px);box-shadow:0 3px 0 #e9a77a}
-.game .ic{width:100px;height:100px;flex:none}
-.game b{display:block;font-size:26px;line-height:1.1}
-.game span{display:block;font-size:16px;opacity:.75;margin-top:4px}
-.game i{display:inline-block;font-style:normal;margin-top:8px;background:#ffefe2;border-radius:12px;padding:2px 10px;font-weight:600;font-size:15px}
-
-#scene{grid-area:scene;position:relative;margin:0 calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l));overflow:hidden;background:linear-gradient(180deg,#ffcfa8,#ffb48f)}
-#sun{position:absolute;width:26%;aspect-ratio:1;max-width:170px;border-radius:50%;background:radial-gradient(#fff4c4,#ffd36e 60%,#ffd36e00 72%);left:8%;top:8%}
-#hills{position:absolute;left:0;right:0;width:100%;height:45%}
-#poolBack{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#7fd6d0,#3aa7a8)}
-#poolFront{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#5ec4c0cc,#3aa7a8f0);pointer-events:none}
-#poolFront::before{content:"";position:absolute;left:0;right:0;top:-9px;height:18px;
-  background:radial-gradient(ellipse at 30px 0,#ffffff70 0 30%,transparent 32%) 0 4px/60px 10px repeat-x,radial-gradient(circle at 20px -2px,transparent 14px,#5ec4c0cc 15px) 0 0/40px 20px repeat-x;animation:wave 4s linear infinite}
-@keyframes wave{to{background-position:60px 4px,40px 0}}
-#capyWrap{position:absolute;left:50%;bottom:0;height:92%;aspect-ratio:1;transform:translateX(-50%)}
-#capyBob{width:100%;height:100%;animation:bob 3.6s ease-in-out infinite}
-#capyWrap.happy #capyBob{animation:hop .5s ease-out 2}
-@keyframes bob{50%{transform:translateY(3%)}}
-@keyframes hop{40%{transform:translateY(-12%) scale(1.03,.97)}70%{transform:translateY(0) scale(1.05,.95)}}
-#capy{width:100%;height:100%;overflow:visible;cursor:pointer}
-.steam{position:absolute;width:46px;height:46px;border-radius:50%;background:#fff;filter:blur(10px);opacity:0;animation:steam 5s ease-out infinite;pointer-events:none}
-@keyframes steam{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:.55}100%{transform:translateY(-140px) scale(1.8);opacity:0}}
-#bubble{position:absolute;z-index:5;right:4%;top:10%;max-width:min(320px,38%);background:#fff;border-radius:20px;padding:10px 16px;font-size:18px;font-weight:500;
-  box-shadow:0 4px 0 #0000001a;opacity:0;transform:scale(.6);transform-origin:0 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none}
-#bubble::after{content:"";position:absolute;left:-10px;bottom:14px;border:10px solid transparent;border-right-color:#fff;border-left:0}
-#bubble.on{opacity:1;transform:none}
-
-@media (min-aspect-ratio:5/4){
-  #app{grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "scene games";padding-bottom:calc(var(--safe-b) + 14px)}
-  #games{grid-template-columns:minmax(0,1fr);padding:14px 0 0 20px}
-  #scene{margin:14px 0 calc(-14px - var(--safe-b)) calc(-16px - var(--safe-l));border-radius:0 28px 0 0}
-  #capyWrap{height:auto;width:92%;max-height:70%}
-  #bubble{left:8%;right:8%;max-width:none;top:5%;transform-origin:50% 100%}
-  #bubble::after{left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
-}
-
-.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#ffd9b8e6;transition:opacity .3s}
-.ov.hide{opacity:0;pointer-events:none}
-.card{background:#fff;border-radius:32px;padding:24px 26px 26px;width:min(440px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 0 #e9a77a}
-.card h2{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:4px 0 6px;color:#e8591a}
-.card label{display:block;text-align:left;font-weight:600;margin:14px 0 4px}
-.card input{width:100%;height:52px;border-radius:16px;border:3px solid #ffd2b0;padding:0 14px;font-size:20px;background:#fff8f1;outline:0;-webkit-user-select:text;user-select:text}
-.card input:focus{border-color:#ff9a5c}
-.big{display:block;width:100%;margin-top:20px;height:64px;border-radius:22px;background:var(--accent);color:#fff;font-size:24px;font-weight:700;box-shadow:0 6px 0 #c94f17}
-.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c94f17}
-.pic{width:min(180px,50%);margin:0 auto;aspect-ratio:1}
-@media (prefers-reduced-motion:reduce){#capyBob,.steam,#poolFront::before{animation:none!important}}
+:root{color-scheme:light;--ink:#4a2a17}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#ffe9cf,#ffc6a3);color:var(--ink);
+  font:17px/1.5 Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 32px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+main{max-width:900px;margin:0 auto}
+h1{margin:0 0 6px;font-size:clamp(36px,7vw,52px);line-height:1.05;color:#e8591a}
+p.lead{margin:0 0 28px;font-size:19px;opacity:.8}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:20px}
+.item{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:16px 20px;box-shadow:0 8px 0 #e9a77a;
+  text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+.item:active{transform:translateY(5px);box-shadow:0 3px 0 #e9a77a}
+.item:focus-visible{outline:4px solid #ff7a3d;outline-offset:4px}
+.pic{width:110px;height:110px;flex:none;border-radius:22px;background:linear-gradient(#ffd4ad,#ffbe94);overflow:hidden;position:relative}
+.pic svg{position:absolute;left:50%;top:0;height:130%;width:auto;transform:translate(-50%,-14%)}
+.item b{display:block;font-size:24px;line-height:1.1}
+.item span{display:block;margin-top:4px;opacity:.75;font-size:16px}
 </style>
-<script src="shared.js"></script>
+<script src="kappy/shared.js"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="icFrukt" viewBox="0 0 100 100">
-    <rect x="22" y="14" width="56" height="80" rx="16" fill="#e9fbff" stroke="#bfe6f0" stroke-width="4"/>
-    <rect x="16" y="8" width="68" height="12" rx="6" fill="#ff7a7a"/>
-    <circle cx="50" cy="78" r="12" fill="#ff9418" stroke="#e5700a" stroke-width="2.5"/>
-    <circle cx="50" cy="55" r="12" fill="#4a6fe0" stroke="#2c48a8" stroke-width="2.5"/>
-    <circle cx="50" cy="32" r="12" fill="#ec3b3b" stroke="#b81f26" stroke-width="2.5"/>
-  </symbol>
-  <symbol id="icPizza" viewBox="0 0 100 100">
-    <circle cx="50" cy="52" r="44" fill="#e9a55b"/>
-    <circle cx="50" cy="52" r="37" fill="#d9442e"/>
-    <path d="M18 50c6-10 14-4 20-12s16-6 22-2 14 2 20 10 4 18-2 24-16 10-26 8-20-4-26-12-14-8-8-16z" fill="#ffe27a"/>
-    <g fill="#b3202a"><circle cx="36" cy="40" r="7"/><circle cx="62" cy="38" r="7"/><circle cx="56" cy="66" r="7"/></g>
-    <g fill="#3fae4a"><ellipse cx="44" cy="58" rx="6" ry="3.5" transform="rotate(-30 44 58)"/><ellipse cx="70" cy="56" rx="6" ry="3.5" transform="rotate(30 70 56)"/></g>
-  </symbol>
-</svg>
-<div id="app">
-  <header>
-    <h1>Kappys spelhörna</h1>
-    <button class="ib" id="nameB" aria-label="Byt namn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span id="who">Namn</span></button>
-  </header>
-  <main id="games"></main>
-  <section id="scene">
-    <div id="sun"></div>
-    <svg id="hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 70C60 20 120 30 170 60S280 10 400 50V100H0z" fill="#f59f7c"/>
-      <path d="M0 85C80 55 150 70 220 80S340 55 400 75V100H0z" fill="#e98a6e"/>
-    </svg>
-    <div id="poolBack"></div>
-    <div class="steam" style="left:14%;animation-delay:0s"></div>
-    <div class="steam" style="left:76%;animation-delay:1.7s"></div>
-    <div class="steam" style="left:34%;animation-delay:3.3s"></div>
-    <div id="capyWrap"><div id="capyBob"></div></div>
-    <div id="poolFront"></div>
-    <div id="bubble"></div>
-  </section>
-</div>
-
-<div class="ov hide" id="names">
-  <form class="card" id="nameForm">
-    <div class="pic" id="namePic"></div>
-    <h2>Hej och välkommen!</h2>
-    <label for="pname">Vad heter du?</label>
-    <input id="pname" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Ditt namn">
-    <label for="cname">Vad ska kapybaran heta?</label>
-    <input id="cname" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Kappy">
-    <button class="big" type="submit">Klar!</button>
-  </form>
-</div>
-
+<main>
+  <h1>Webbspel</h1>
+  <p class="lead">Små spel som fungerar direkt i webbläsaren, också på iPad.</p>
+  <div class="list">
+    <a class="item" href="kappy/">
+      <div class="pic" id="kappyPic"></div>
+      <div><b>Kappys spelhörna</b><span>Fruktpusslet och Pizzabageriet, med kapybaran Kappy.</span></div>
+    </a>
+  </div>
+</main>
 <script>
-{
-const $ = id => document.getElementById(id);
-const K = Kappy.settings;
-const read = k => { try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } };
-
-const GAMES = [
-  {href:'frukt.html', icon:'icFrukt', name:'Fruktpusslet', text:'Sortera frukten i burkarna.', prog: () => { const d = read('kapy-fruktpussel-v1'); return d.level > 1 ? `Nivå ${d.level}` : 'Nytt!'; }},
-  {href:'pizza.html', icon:'icPizza', name:'Pizzabageriet', text:'Baka precis den pizza Kappy vill ha.', prog: () => { const d = read('kappy-pizza-v1'); return d.level > 1 ? `Pizza ${d.level}` : 'Nytt!'; }},
-];
-$('games').innerHTML = GAMES.map(g => `<a class="game" href="${g.href}"><svg class="ic" viewBox="0 0 100 100"><use href="#${g.icon}"/></svg><div><b>${g.name}</b><span>${g.text}</span><i>${g.prog()}</i></div></a>`).join('');
-
-$('capyBob').innerHTML = Kappy.svg('capy');
-$('namePic').innerHTML = Kappy.svg('');
-
-let bT = 0, hT = 0;
-function say(t, ms){ const b = $('bubble'); b.textContent = t; b.classList.add('on'); clearTimeout(bT); bT = setTimeout(() => b.classList.remove('on'), ms || 3200); }
-function happy(){ const w = $('capyWrap'); w.classList.remove('happy'); void w.offsetWidth; w.classList.add('happy'); clearTimeout(hT); hT = setTimeout(() => w.classList.remove('happy'), 1100); }
-const LINES = [
-  () => `Hej ${Kappy.player()}! Vad vill du spela?`,
-  () => 'Jag är hungrig på pizza. Kan du baka åt mig?',
-  () => 'Psst... jag gillar apelsiner. Mycket.',
-  () => 'Ahh, varmt vatten är det bästa som finns.',
-  () => `Jag heter ${Kappy.name()} och jag är en kapybara!`,
-];
-let li = 0;
-$('capy').addEventListener('pointerdown', e => { e.preventDefault(); Kappy.squeak(); happy(); say(LINES[li++ % LINES.length]()); });
-
-function updateWho(){ $('who').textContent = K.player || 'Namn'; }
-function openNames(){ $('pname').value = K.player; $('cname').value = Kappy.name(); $('names').classList.remove('hide'); }
-$('nameB').addEventListener('click', openNames);
-$('nameForm').addEventListener('submit', e => {
-  e.preventDefault();
-  K.player = $('pname').value.trim().slice(0,20);
-  K.capy = $('cname').value.trim().slice(0,20) || 'Kappy';
-  Kappy.saveSettings(); updateWho();
-  document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  $('names').classList.add('hide');
-  setTimeout(() => { Kappy.squeak(); happy(); say(`Hej ${Kappy.player()}! Jag heter ${Kappy.name()}. Vad vill du spela?`); }, 250);
-});
-
-// vattenlinjen vid Kappys haka, oavsett skärmform
-function sceneLayout(){
-  const sc = $('scene'), w = $('capyWrap'), ch = w.offsetHeight;
-  const water = Math.max(0, sc.clientHeight - (w.offsetTop + ch)) + ch*0.06;
-  $('poolFront').style.height = water+'px';
-  $('poolBack').style.height = (water + ch*0.14)+'px';
-  $('hills').style.bottom = (water + ch*0.14 - 4)+'px';
-  sc.querySelectorAll('.steam').forEach(e => e.style.bottom = water+'px');
-}
-addEventListener('resize', sceneLayout);
-sceneLayout(); updateWho();
-if(!K.player) openNames();
-else setTimeout(() => { happy(); say(`Hej ${Kappy.player()}! Vad vill du spela?`); }, 400);
-}
+document.getElementById('kappyPic').innerHTML = window.Kappy ? Kappy.svg('') : '';
 </script>
 </body>
 </html>

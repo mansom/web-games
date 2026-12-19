@@ -1,25 +1,24 @@
-# Kappys spelhörna
+# Webbspel
 
-Små spel för iPad (fungerar i Safari på iOS 16 och nyare) med kapybaran Kappy.
-Öppna `index.html` för att komma till menyn.
+Små spel som fungerar direkt i webbläsaren, också på iPad (Safari på iOS 16 och nyare).
+Inga byggsteg och inga beroenden: varje projekt är vanliga HTML- och JS-filer i en egen mapp.
 
-## Spelen
+| Mapp | Vad |
+|---|---|
+| [`kappy/`](kappy/) | **Kappys spelhörna**: Fruktpusslet och Pizzabageriet, med kapybaran Kappy |
 
-**Fruktpusslet** (`frukt.html`): sortera frukten så att varje burk bara har en sorts frukt.
-Kappy får en apelsin på huvudet för varje klarad nivå. Det finns Ångra, Börja om, Tips och Extra burk.
-Nivåerna tar aldrig slut, från 3 upp till 8 sorters frukt, och alla nivåer går att lösa.
+`index.html` i roten är en startsida som länkar till projekten.
 
-**Pizzabageriet** (`pizza.html`): baka precis den pizza Kappy vill ha. Måla tomatsås och strö ost
-med fingret, lägg på pålägg (13 sorter) och grädda i ugnen. Ibland visas beställningen som bilder,
-ibland som en gåta. Det finns bara ett rätt svar. Med "Plocka bort" tar man bort pålägg man inte vill ha.
+## Köra lokalt
 
-## Filer
+Öppna `index.html` i en webbläsare, eller starta en enkel webbserver i mappen:
 
-- `index.html`: menyn där man väljer spel och skriver in namn
-- `shared.js`: det som alla spel delar: Kappy-bilden, namnen och ljuden
-- `frukt.html`, `pizza.html`: spelen
+```bash
+python3 -m http.server 8000
+```
 
-Inga beroenden förutom typsnittet Fredoka från Google Fonts. Framstegen sparas i webbläsaren på enheten.
+och gå till http://localhost:8000.
 
-Tips för iPad: öppna sidan i Safari, tryck på Dela och välj **Lägg till på hemskärmen**.
-Ljudet hörs inte om iPaden står på ljudlöst.
+## Nytt projekt
+
+Lägg det i en egen mapp med en `index.html`, och lägg till en länk på startsidan och i tabellen ovan.
