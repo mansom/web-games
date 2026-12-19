@@ -1,5 +1,22 @@
 /* Delat för alla spel i Kappys spelhörna: Kappy-bilden, namn/inställningar och ljud. */
 (function(){
+  /* Visar fel på skärmen, så att man kan se vad som gick snett på en surfplatta */
+  function showError(msg){
+    const add = () => {
+      let box = document.getElementById('kappyErr');
+      if(!box){
+        box = document.createElement('div'); box.id = 'kappyErr';
+        box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#fff;color:#b00020;border:3px solid #b00020;border-radius:14px;padding:8px 12px;font:14px/1.35 system-ui,sans-serif;max-height:40%;overflow:auto;-webkit-user-select:text;user-select:text';
+        box.addEventListener('click', () => box.remove());
+        document.body.appendChild(box);
+      }
+      const line = document.createElement('div'); line.textContent = msg; box.appendChild(line);
+    };
+    if(document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  }
+  window.addEventListener('error', e => showError('Fel: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')));
+  window.addEventListener('unhandledrejection', e => showError('Fel: ' + (e.reason && e.reason.message || e.reason)));
+
   const KEY = 'kappy-settings-v1';
   const settings = {player:'', capy:'Kappy', sound:true};
   try{
@@ -88,10 +105,8 @@ svg .eyes{animation:kappyBlink 5s infinite;transform-origin:120px 76px;transform
   }
   const squeak = () => { tone(700,.12,{to:1100,vol:.12}); tone(900,.14,{to:1400,vol:.1,delay:.13}); };
 
-  /* Stoppa dubbeltryck-zoom och nyp-zoom på iPad */
+  /* Stoppa nyp-zoom på iPad (dubbeltryck-zoom stängs av med touch-action i CSS) */
   document.addEventListener('gesturestart', e => e.preventDefault());
-  let lastTouch = 0;
-  document.addEventListener('touchend', e => { const n = Date.now(); if(n - lastTouch < 350 && e.target.tagName !== 'INPUT') e.preventDefault(); lastTouch = n; }, {passive:false});
 
   /* Som app på hemskärmen: länkar till våra egna sidor öppnas i appen, inte i webbläsaren */
   document.addEventListener('click', e => {
