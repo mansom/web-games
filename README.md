@@ -1,6 +1,7 @@
 # Webbspel
 
-Små spel som fungerar direkt i webbläsaren, också på iPad (Safari på iOS 16 och nyare).
+Små roliga spel.
+
 Inga byggsteg och inga beroenden: varje projekt är vanliga HTML- och JS-filer i en egen mapp.
 
 | Mapp | Vad |

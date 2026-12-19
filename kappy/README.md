@@ -1,6 +1,6 @@
 # Kappys spelhörna
 
-Små spel för iPad (fungerar i Safari på iOS 16 och nyare) med kapybaran Kappy.
+Små roliga spel med kapybaran Kappy.
 Öppna `index.html` i den här mappen för att komma till menyn.
 
 ## Spelen
@@ -21,5 +21,4 @@ ibland som en gåta. Det finns bara ett rätt svar. Med "Plocka bort" tar man bo
 
 Inga beroenden förutom typsnittet Fredoka från Google Fonts. Framstegen sparas i webbläsaren på enheten.
 
-Tips för iPad: öppna sidan i Safari, tryck på Dela och välj **Lägg till på hemskärmen**.
-Ljudet hörs inte om iPaden står på ljudlöst.
+Tips: på en surfplatta eller mobil kan du lägga till sidan på hemskärmen, så startar spelen i helskärm.
