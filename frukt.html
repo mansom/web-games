@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Fruktpusslet</title>
+<meta name="claude:search" content="A cozy fruit-sorting puzzle game in Swedish: tap jars to move fruits so every jar holds just one kind, like a ball-sort or water-sort puzzle. A capybara relaxes in a hot spring at sunset, cheers you on and collects an orange on its head for every finished level. Includes undo, restart, hints, an extra jar and endless levels.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kapybara">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffe2c2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --sky1:#ffe9cf;--sky2:#ffc6a3;--ink:#4a2a17;--accent:#ff7a3d;--accent2:#ff5a7a;
+  --water:#5ec4c0;--water2:#3aa7a8;--wood:#c48a55;--wood2:#9c6534;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  background:linear-gradient(180deg,var(--sky1) 0%,#ffd9b8 55%,var(--sky2) 100%);
+  color:var(--ink);font:17px/1.4 Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+svg{display:block}
+
+#app{
+  position:fixed;inset:0;
+  padding:calc(var(--safe-t) + 8px) calc(var(--safe-r) + 10px) calc(var(--safe-b) + 0px) calc(var(--safe-l) + 10px);
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto minmax(170px,30%);
+  grid-template-areas:"top" "board" "tools" "scene";
+}
+#top{grid-area:top;display:flex;align-items:center;gap:10px;padding:2px 2px 6px}
+#board{grid-area:board;position:relative}
+#tools{grid-area:tools;display:flex;justify-content:center;gap:10px;padding:6px 0 10px;flex-wrap:wrap}
+#scene{grid-area:scene;position:relative;margin:0 calc(-10px - var(--safe-r)) 0 calc(-10px - var(--safe-l));overflow:hidden}
+
+@media (min-aspect-ratio:5/4){
+  #app{
+    grid-template-columns:minmax(0,37%) minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "scene board" "scene tools";
+    padding-bottom:calc(var(--safe-b) + 0px);
+  }
+  #scene{margin:0 0 0 calc(-10px - var(--safe-l));border-radius:0 28px 0 0}
+}
+
+/* top bar */
+.ib{width:48px;height:48px;border-radius:16px;background:#fff8;display:grid;place-items:center;
+  box-shadow:0 2px 0 #0001;transition:transform .12s}
+.ib:active{transform:scale(.9)}
+.ib svg{width:26px;height:26px}
+#lvl{font-weight:700;font-size:clamp(22px,4vw,32px);flex:1;text-align:center;letter-spacing:.5px}
+#lvl small{font-size:.6em;font-weight:500;opacity:.7;display:block;line-height:1;margin-top:2px}
+#score{display:flex;align-items:center;gap:4px;background:#fff8;border-radius:16px;height:48px;padding:0 12px 0 8px;font-weight:700;font-size:20px}
+#score svg{width:30px;height:30px}
+#score.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25)}60%{transform:scale(.95)}}
+
+/* tool buttons */
+.tb{min-width:76px;height:64px;border-radius:20px;background:#fff;box-shadow:0 4px 0 #e3a982;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 12px;
+  font-weight:600;font-size:15px;transition:transform .1s,box-shadow .1s,opacity .2s}
+.tb svg{width:26px;height:26px}
+.tb:active{transform:translateY(3px);box-shadow:0 1px 0 #e3a982}
+.tb[disabled]{opacity:.4;pointer-events:none}
+.tb b{position:absolute}
+#hintB{background:#fff6c2}
+
+/* board */
+#shelves,#jars,#fruits,#fx{position:absolute;inset:0}
+#fruits,#fx{pointer-events:none}
+.shelf{position:absolute;height:14px;border-radius:7px;background:linear-gradient(#d69a62,var(--wood2));box-shadow:0 5px 0 #0000001a}
+.jar{position:absolute;cursor:pointer}
+.jar .gl{position:absolute;left:0;right:0;bottom:0;border-radius:14px 14px 26px 26px;
+  background:linear-gradient(90deg,#ffffff55,#ffffff22 35%,#ffffff10 60%,#ffffff40);
+  border:3px solid #ffffffd0;box-shadow:inset 0 -6px 0 #ffffff30,0 3px 0 #00000012;transition:box-shadow .2s,border-color .2s}
+.jar .gl::before{content:"";position:absolute;left:12%;top:10%;width:9%;height:62%;border-radius:9px;background:#ffffff70}
+.jar .gl::after{content:"";position:absolute;left:-7%;right:-7%;top:-9px;height:12px;border-radius:7px;background:#ffffffc0}
+.jar.sel .gl{border-color:#fff;box-shadow:0 0 0 5px #ffe066,0 0 24px 8px #ffd23f88}
+.jar.hint .gl{animation:hintGlow .8s ease-in-out 3}
+@keyframes hintGlow{50%{box-shadow:0 0 0 6px #7bdcff,0 0 26px 10px #7bdcffaa}}
+.jar .lid{position:absolute;left:-10%;right:-10%;height:22%;max-height:30px;top:-14px;border-radius:12px 12px 6px 6px;
+  background:repeating-linear-gradient(45deg,#ff6b6b 0 8px,#ff8c8c 8px 16px);border:3px solid #fff;
+  opacity:0;transform:translateY(-60px) scale(.6);pointer-events:none}
+.jar.done .lid{opacity:1;transform:none;transition:transform .45s cubic-bezier(.3,1.7,.5,1),opacity .15s}
+.jar.done .gl{border-color:#fff}
+.arrow{position:absolute;width:44px;height:44px;margin-left:-22px;animation:arrow .6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes arrow{to{transform:translateY(12px)}}
+
+.fruit{position:absolute;left:0;top:0;will-change:transform;transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+.fruit.fly{transition:none}
+.fruit svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 0 #0000001f)}
+
+.spark{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%}
+.star{position:absolute;width:22px;height:22px;margin:-11px}
+
+/* scene */
+#scene{background:linear-gradient(180deg,#ffcfa8,#ffb48f)}
+#sun{position:absolute;width:30%;aspect-ratio:1;max-width:160px;border-radius:50%;background:radial-gradient(#fff4c4,#ffd36e 60%,#ffd36e00 72%);right:8%;top:6%}
+#hills{position:absolute;left:0;right:0;bottom:30%;width:100%;height:45%}
+#poolBack{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(#7fd6d0,var(--water2))}
+#poolBack::before{content:"";position:absolute;left:0;right:0;top:-10px;height:20px;background:radial-gradient(circle at 20px -2px,transparent 14px,#7fd6d0 15px) 0 0/40px 20px repeat-x}
+#rocks{position:absolute;left:0;right:0;bottom:30%;height:16%}
+#capyWrap{position:absolute;left:50%;bottom:0;height:96%;aspect-ratio:1;transform:translateX(-50%);max-width:92%}
+#capyBob{width:100%;height:100%;animation:bob 3.6s ease-in-out infinite}
+#capy{width:100%;height:100%;overflow:visible;cursor:pointer}
+@keyframes bob{50%{transform:translateY(3%)}}
+#capyWrap.happy #capyBob{animation:hop .5s ease-out 2}
+@keyframes hop{40%{transform:translateY(-12%) scale(1.03,.97)}70%{transform:translateY(0) scale(1.05,.95)}}
+svg .eyesHappy{display:none}
+#capyWrap.happy .eyesHappy{display:inline}
+#capyWrap.happy .eyes{display:none}
+#capy .eyes{animation:blink 5s infinite;transform-origin:120px 76px;transform-box:view-box}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#poolFront{position:absolute;left:0;right:0;bottom:0;height:19%;background:linear-gradient(#5ec4c0cc,#3aa7a8f0);pointer-events:none}
+#poolFront::before{content:"";position:absolute;left:0;right:0;top:-9px;height:18px;
+  background:radial-gradient(ellipse at 30px 0,#ffffff70 0 30%,transparent 32%) 0 4px/60px 10px repeat-x,radial-gradient(circle at 20px -2px,transparent 14px,#5ec4c0cc 15px) 0 0/40px 20px repeat-x;animation:wave 4s linear infinite}
+@keyframes wave{to{background-position:60px 4px,40px 0}}
+.steam{position:absolute;bottom:14%;width:46px;height:46px;border-radius:50%;background:#fff;filter:blur(10px);opacity:0;animation:steam 5s ease-out infinite;pointer-events:none}
+@keyframes steam{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:.55}100%{transform:translateY(-140px) scale(1.8);opacity:0}}
+
+#bubble{position:absolute;z-index:5;max-width:min(300px,60%);background:#fff;border-radius:20px;padding:10px 16px;font-size:18px;font-weight:500;
+  box-shadow:0 4px 0 #0000001a;opacity:0;transform:scale(.6);transform-origin:0 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none;
+  left:calc(50% + 20%);top:6%}
+#bubble::after{content:"";position:absolute;left:-10px;bottom:14px;border:10px solid transparent;border-right-color:#fff;border-left:0}
+#bubble.on{opacity:1;transform:none}
+@media (max-aspect-ratio:5/4){
+  #bubble{left:auto;right:3%;max-width:34%;top:8%;font-size:16px}
+  #capyWrap{left:40%}
+  #bubble::after{left:-9px}
+}
+@media (min-aspect-ratio:5/4){
+  #bubble{left:8%;right:8%;max-width:none;top:5%;transform-origin:50% 100%}
+  #bubble::after{left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+  #capyWrap{height:auto;width:92%;max-height:70%;bottom:3%}
+}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#ffd9b8e6;transition:opacity .3s}
+.ov.hide{opacity:0;pointer-events:none}
+.card{background:#fff;border-radius:32px;padding:24px 26px 26px;width:min(460px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 0 #e9a77a;
+  -webkit-user-select:text;user-select:text}
+.card h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:4px 0 8px;color:#e8591a}
+.card h2{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:4px 0 6px;color:#e8591a}
+.card p{margin:6px 0 14px;font-size:18px}
+.card .pic{width:min(210px,55%);margin:0 auto -6px;aspect-ratio:1}
+.card label{display:block;text-align:left;font-weight:600;margin:12px 0 4px}
+.card input{width:100%;height:52px;border-radius:16px;border:3px solid #ffd2b0;padding:0 14px;font-size:20px;background:#fff8f1;outline:0}
+.card input:focus{border-color:#ff9a5c}
+.big{display:block;width:100%;margin-top:18px;height:64px;border-radius:22px;background:var(--accent);color:#fff;font-size:24px;font-weight:700;box-shadow:0 6px 0 #c94f17;transition:transform .1s,box-shadow .1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c94f17}
+.big.alt{background:#fff;color:var(--ink);border:3px solid #ffd2b0;box-shadow:0 6px 0 #ffd2b0;text-decoration:none;line-height:58px;font-size:21px}
+.small{margin-top:16px;font-size:15px;text-decoration:underline;opacity:.7;min-height:44px;padding:0 10px}
+.small.warn{color:#d0302f;opacity:1;font-weight:600}
+.reward{display:flex;justify-content:center;gap:4px;margin:8px 0 4px;flex-wrap:wrap}
+.reward svg{width:44px;height:44px;animation:pop .5s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+#winCard{transform:scale(.7);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#win:not(.hide) #winCard{transform:none}
+.tip{font-size:15px;opacity:.75;margin-top:14px}
+
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.drop{animation:dropIn .9s cubic-bezier(.4,0,.6,1) both}
+@keyframes dropIn{0%{transform:translateY(-260px)}60%{transform:translateY(0)}75%{transform:translateY(-22px)}90%{transform:translateY(0)}}
+
+@media (prefers-reduced-motion:reduce){
+  #capyBob,.steam,#poolFront::before,#capy .eyes{animation:none!important}
+}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+
+<!-- Fruit art: one symbol per kind -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="shine" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="shade" cx=".5" cy=".35" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>
+  </defs>
+  <!-- 0 apelsin -->
+  <symbol id="f0" viewBox="0 0 100 100">
+    <circle cx="50" cy="55" r="40" fill="#ff9418" stroke="#e5700a" stroke-width="3"/>
+    <circle cx="50" cy="55" r="40" fill="url(#shade)"/>
+    <g fill="#f07c00" opacity=".7"><circle cx="34" cy="64" r="2"/><circle cx="62" cy="72" r="2"/><circle cx="70" cy="50" r="2"/><circle cx="44" cy="80" r="2"/><circle cx="56" cy="40" r="1.8"/></g>
+    <circle cx="50" cy="55" r="40" fill="url(#shine)"/>
+    <path d="M50 18c4-10 16-15 27-10-6 11-17 14-27 10z" fill="#4fb33f" stroke="#3a8f2e" stroke-width="2"/>
+    <circle cx="50" cy="17" r="3.5" fill="#6b4a1e"/>
+  </symbol>
+  <!-- 1 äpple -->
+  <symbol id="f1" viewBox="0 0 100 100">
+    <path d="M50 30C32 16 8 26 11 54c3 26 22 40 39 33 17 7 36-7 39-33 3-28-21-38-39-24z" fill="#ec3b3b" stroke="#b81f26" stroke-width="3"/>
+    <path d="M50 30C32 16 8 26 11 54c3 26 22 40 39 33 17 7 36-7 39-33 3-28-21-38-39-24z" fill="url(#shade)"/>
+    <path d="M50 30C32 16 8 26 11 54c3 26 22 40 39 33 17 7 36-7 39-33 3-28-21-38-39-24z" fill="url(#shine)"/>
+    <path d="M50 31c0-9 2-17 7-23" stroke="#6b3f1a" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M55 20c6-10 18-12 25-6-7 9-17 11-25 6z" fill="#5cc04a" stroke="#3d8f30" stroke-width="2"/>
+  </symbol>
+  <!-- 2 citron -->
+  <symbol id="f2" viewBox="0 0 100 100">
+    <path d="M8 54c4-3 7-11 14-17 16-15 40-15 56 0 7 6 10 14 14 17-4 3-7 11-14 17-16 15-40 15-56 0-7-6-10-14-14-17z" fill="#ffe03b" stroke="#e0b400" stroke-width="3"/>
+    <path d="M8 54c4-3 7-11 14-17 16-15 40-15 56 0 7 6 10 14 14 17-4 3-7 11-14 17-16 15-40 15-56 0-7-6-10-14-14-17z" fill="url(#shade)"/>
+    <path d="M8 54c4-3 7-11 14-17 16-15 40-15 56 0 7 6 10 14 14 17-4 3-7 11-14 17-16 15-40 15-56 0-7-6-10-14-14-17z" fill="url(#shine)"/>
+    <path d="M48 26c2-8 10-12 18-9-4 8-11 11-18 9z" fill="#5cc04a" stroke="#3d8f30" stroke-width="2"/>
+  </symbol>
+  <!-- 3 blåbär -->
+  <symbol id="f3" viewBox="0 0 100 100">
+    <circle cx="50" cy="54" r="38" fill="#4a6fe0" stroke="#2c48a8" stroke-width="3"/>
+    <circle cx="50" cy="54" r="38" fill="url(#shade)"/>
+    <circle cx="50" cy="54" r="38" fill="url(#shine)"/>
+    <path d="M50 24l4 8 9 1-6 6 2 9-9-4-9 4 2-9-6-6 9-1z" fill="#253b85"/>
+    <circle cx="50" cy="38" r="3.5" fill="#1a2a60"/>
+  </symbol>
+  <!-- 4 vindruvor -->
+  <symbol id="f4" viewBox="0 0 100 100">
+    <path d="M50 22c0-8 3-13 8-16" stroke="#6b3f1a" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M56 16c8-8 20-6 24 2-9 6-18 5-24-2z" fill="#5cc04a" stroke="#3d8f30" stroke-width="2"/>
+    <g fill="#9b4dca" stroke="#6d2b9a" stroke-width="2.5">
+      <circle cx="34" cy="34" r="14"/><circle cx="66" cy="34" r="14"/><circle cx="50" cy="32" r="14"/>
+      <circle cx="40" cy="56" r="14"/><circle cx="62" cy="56" r="14"/><circle cx="26" cy="54" r="12"/><circle cx="74" cy="54" r="12"/>
+      <circle cx="50" cy="78" r="14"/><circle cx="34" cy="74" r="12"/><circle cx="66" cy="74" r="12"/>
+    </g>
+    <g fill="#fff" opacity=".45"><circle cx="30" cy="29" r="4"/><circle cx="46" cy="27" r="4"/><circle cx="62" cy="29" r="4"/><circle cx="36" cy="51" r="4"/><circle cx="58" cy="51" r="4"/><circle cx="46" cy="73" r="4"/></g>
+  </symbol>
+  <!-- 5 kiwi -->
+  <symbol id="f5" viewBox="0 0 100 100">
+    <circle cx="50" cy="54" r="40" fill="#8d6a3e" stroke="#6a4c26" stroke-width="3"/>
+    <circle cx="50" cy="54" r="33" fill="#8fd14a"/>
+    <circle cx="50" cy="54" r="26" fill="#a9df5c"/>
+    <ellipse cx="50" cy="54" rx="10" ry="12" fill="#f3f8d6"/>
+    <g fill="#2b2b1a">
+      <ellipse cx="50" cy="35" rx="2" ry="3.5"/><ellipse cx="50" cy="73" rx="2" ry="3.5"/>
+      <ellipse cx="31" cy="54" rx="3.5" ry="2"/><ellipse cx="69" cy="54" rx="3.5" ry="2"/>
+      <ellipse cx="37" cy="41" rx="2" ry="3.5" transform="rotate(-45 37 41)"/><ellipse cx="63" cy="67" rx="2" ry="3.5" transform="rotate(-45 63 67)"/>
+      <ellipse cx="63" cy="41" rx="2" ry="3.5" transform="rotate(45 63 41)"/><ellipse cx="37" cy="67" rx="2" ry="3.5" transform="rotate(45 37 67)"/>
+    </g>
+    <circle cx="50" cy="54" r="40" fill="url(#shine)"/>
+  </symbol>
+  <!-- 6 vattenmelon -->
+  <symbol id="f6" viewBox="0 0 100 100">
+    <path d="M6 32h88a44 44 0 0 1-88 0z" fill="#3fae4a" stroke="#2a7f33" stroke-width="3"/>
+    <path d="M12 32h76a38 38 0 0 1-76 0z" fill="#d9f5c8"/>
+    <path d="M16 32h68a34 34 0 0 1-68 0z" fill="#ff5c78"/>
+    <g fill="#2a1a1a"><ellipse cx="34" cy="44" rx="2.5" ry="4"/><ellipse cx="50" cy="50" rx="2.5" ry="4"/><ellipse cx="66" cy="44" rx="2.5" ry="4"/><ellipse cx="42" cy="58" rx="2.5" ry="4"/><ellipse cx="58" cy="58" rx="2.5" ry="4"/></g>
+    <path d="M16 32h68" stroke="#ff8fa0" stroke-width="3"/>
+  </symbol>
+  <!-- 7 kokosnöt -->
+  <symbol id="f7" viewBox="0 0 100 100">
+    <circle cx="50" cy="54" r="40" fill="#7a4a26" stroke="#55311a" stroke-width="3"/>
+    <g stroke="#5a3418" stroke-width="2.5" stroke-linecap="round"><path d="M20 40l6 3M78 38l-6 4M24 74l6-3M76 72l-6-3M50 92v-5M14 58h6M86 58h-6"/></g>
+    <circle cx="50" cy="54" r="29" fill="#fffaf0"/>
+    <circle cx="50" cy="54" r="29" fill="url(#shade)"/>
+    <circle cx="50" cy="54" r="40" fill="url(#shine)"/>
+  </symbol>
+</svg>
+
+<div id="app">
+  <header id="top">
+    <button class="ib" id="homeB" aria-label="Till menyn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+    </button>
+    <div id="lvl">Nivå <span id="lvlN">1</span><small id="lvlSub"></small></div>
+    <div id="score" aria-label="Apelsiner"><svg viewBox="0 0 100 100"><use href="#f0"/></svg><span id="oc">0</span></div>
+    <button class="ib" id="sndB" aria-label="Ljud av/på">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#4a2a17"/><g id="sndOn"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><g id="sndOff" style="display:none"><path d="M16 9l5 6M21 9l-5 6"/></g></svg>
+    </button>
+  </header>
+
+  <main id="board">
+    <div id="shelves"></div>
+    <div id="jars"></div>
+    <div id="fruits"></div>
+    <div id="fx"></div>
+  </main>
+
+  <nav id="tools">
+    <button class="tb" id="undoB"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Ångra</button>
+    <button class="tb" id="restartB"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v5h-5"/></svg>Börja om</button>
+    <button class="tb" id="hintB"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="#ffd84a"/></svg>Tips</button>
+    <button class="tb" id="extraB"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#e8fbff"/><path d="M5 6h14"/><path d="M12 10v7M8.5 13.5h7"/></svg>Extra burk</button>
+  </nav>
+
+  <section id="scene">
+    <div id="sun"></div>
+    <svg id="hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 70C60 20 120 30 170 60S280 10 400 50V100H0z" fill="#f59f7c"/>
+      <path d="M0 85C80 55 150 70 220 80S340 55 400 75V100H0z" fill="#e98a6e"/>
+    </svg>
+    <div id="poolBack"></div>
+    <div class="steam" style="left:12%;animation-delay:0s"></div>
+    <div class="steam" style="left:78%;animation-delay:1.6s"></div>
+    <div class="steam" style="left:30%;animation-delay:3.1s"></div>
+    <div class="steam" style="left:64%;animation-delay:4.2s"></div>
+    <div id="capyWrap"><div id="capyBob"></div></div>
+    <div id="poolFront"></div>
+    <div id="bubble"></div>
+  </section>
+</div>
+
+<div class="ov" id="start">
+  <div class="card">
+    <div class="pic" id="startPic"></div>
+    <h1>Fruktpusslet</h1>
+    <p>Sortera frukten så att varje burk bara har en sorts frukt.</p>
+    <button class="big" id="playB">Spela!</button>
+    <a class="big alt" href="index.html">Till menyn</a>
+    <button class="small" id="resetB">Börja om från nivå 1</button>
+  </div>
+</div>
+
+<div class="ov hide" id="win">
+  <div class="card" id="winCard">
+    <h2 id="winT">Nivå 1 klar!</h2>
+    <div class="reward" id="winR"></div>
+    <p id="winP"></p>
+    <button class="big" id="nextB">Nästa nivå</button>
+  </div>
+</div>
+
+<canvas id="conf"></canvas>
+
+<script>
+{
+/* ---------------- settings & data ---------------- */
+const CAP = 4;
+const FRUIT_NAMES = ['apelsiner','äpplen','citroner','blåbär','vindruvor','kiwi','vattenmeloner','kokosnötter'];
+const CONF_COLORS = ['#ff9418','#ec3b3b','#ffe03b','#4a6fe0','#9b4dca','#8fd14a','#ff5c78','#ffffff'];
+const KEY = 'kapy-fruktpussel-v1';
+const $ = id => document.getElementById(id);
+
+const capySVG = id => Kappy.svg(id);
+const K = Kappy.settings;
+
+/* ---------------- state ---------------- */
+let S = {level:1, oranges:0, cur:null};
+try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d) S = Object.assign(S, d); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const capyName = Kappy.name;
+
+let G = null;          // current game: {jars, init, hist, extra, fruits:[...]}
+let els = [];          // els[j] = array of fruit elements bottom->top
+let jarEls = [];
+let sel = -1, busy = 0, L = null; // L = layout metrics
+
+/* ---------------- random & solver ---------------- */
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const top = j => j[j.length-1];
+function run(j){ const n=j.length; if(!n) return 0; let k=1; while(k<n && j[n-1-k]===j[n-1]) k++; return k; }
+const full = j => j.length===CAP && run(j)===CAP;
+const solved = js => js.every(j => !j.length || full(j));
+function canMove(js,a,b){
+  if(a===b) return 0;
+  const A=js[a], B=js[b];
+  if(!A.length || B.length>=CAP || full(A)) return 0;
+  if(B.length && top(B)!==top(A)) return 0;
+  return Math.min(run(A), CAP-B.length);
+}
+function solve(start, limit){
+  const js = start.map(j=>j.slice());
+  const seen = new Set(), path = [];
+  let nodes = 0;
+  const key = () => js.map(j=>j.join('')).sort().join('|');
+  function dfs(){
+    if(solved(js)) return true;
+    if(++nodes > limit) return false;
+    const k = key(); if(seen.has(k)) return false; seen.add(k);
+    const moves = [];
+    for(let a=0;a<js.length;a++){
+      const A=js[a]; if(!A.length || full(A)) continue;
+      const r = run(A); let empty=false;
+      for(let b=0;b<js.length;b++){
+        if(a===b) continue; const B=js[b];
+        if(!B.length){ if(empty || r===A.length) continue; empty=true; moves.push([a,b,0]); }
+        else if(B.length<CAP && top(B)===top(A)) moves.push([a,b, (r<=CAP-B.length?3:1) + (r===A.length?1:0)]);
+      }
+    }
+    moves.sort((x,y)=>y[2]-x[2]);
+    const last = path[path.length-1];
+    for(const [a,b] of moves){
+      if(last && last[0]===b && last[1]===a) continue;
+      const n = canMove(js,a,b);
+      for(let i=0;i<n;i++) js[b].push(js[a].pop());
+      path.push([a,b]);
+      if(dfs()) return true;
+      path.pop();
+      for(let i=0;i<n;i++) js[a].push(js[b].pop());
+    }
+    return false;
+  }
+  const ok = dfs();
+  return ok ? path : (nodes > limit ? null : false);
+}
+
+function levelConfig(n){
+  const colors = Math.min(8, 3 + Math.floor((n-1)/2));
+  return {colors, empty:2};
+}
+function generate(n){
+  const cfg = levelConfig(n);
+  for(let attempt=0; attempt<400; attempt++){
+    const R = rng(n*7919 + attempt*104729 + 17);
+    const kinds = [0,1,2,3,4,5,6,7];
+    for(let i=kinds.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [kinds[i],kinds[j]]=[kinds[j],kinds[i]]; }
+    const pick = kinds.slice(0,cfg.colors);
+    const balls = [];
+    pick.forEach(c => { for(let i=0;i<CAP;i++) balls.push(c); });
+    for(let i=balls.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [balls[i],balls[j]]=[balls[j],balls[i]]; }
+    const jars = [];
+    for(let i=0;i<cfg.colors;i++) jars.push(balls.slice(i*CAP,(i+1)*CAP));
+    for(let i=0;i<cfg.empty;i++) jars.push([]);
+    // avoid ready jars and too-easy starts (long runs on top)
+    if(jars.some(j => j.length && run(j) >= 3)) continue;
+    const p = solve(jars, 60000);
+    if(p && p.length >= cfg.colors + 1) return jars;
+  }
+  // fallback, practically never reached
+  const jars=[]; for(let i=0;i<cfg.colors;i++) jars.push([i,i,i,i]); jars.push([],[]); return jars;
+}
+
+/* ---------------- sound (Web Audio, made in code) ---------------- */
+const unlockAudio = Kappy.unlock, tone = (f,d,o) => Kappy.tone(f,d,o);
+const SND = {
+  lift: () => tone(520, .12, {to:880, vol:.14}),
+  land: i => { tone(300+i*70, .12, {type:'triangle', to:140+i*30, vol:.25}); tone(1200+i*120,.05,{vol:.05,delay:.01}); },
+  nope: () => { tone(180,.09,{type:'square',vol:.05}); tone(150,.12,{type:'square',vol:.05,delay:.1}); },
+  done: () => [784,988,1175,1568].forEach((f,i)=>tone(f,.25,{type:'triangle',vol:.16,delay:i*.07})),
+  win: () => [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i===6?.6:.18,{type:'triangle',vol:.18,delay:i*.11})),
+  squeak: () => { tone(700,.12,{to:1100,vol:.12}); tone(900,.14,{to:1400,vol:.1,delay:.13}); },
+  plop: () => tone(900,.18,{to:300,vol:.2}),
+  undo: () => tone(600,.1,{to:400,vol:.1}),
+};
+
+/* ---------------- capybara talk ---------------- */
+const FACTS = [
+  'Visste du att kapybaran är världens största gnagare?',
+  'Kapybaror kan hålla andan under vattnet i flera minuter!',
+  'Jag kommer från Sydamerika. Där är det varmt!',
+  'Andra djur gillar att sitta på mig. Fåglar, apor, till och med ankor!',
+  'Mina tänder slutar aldrig växa. Därför tuggar jag gräs hela dagen.',
+  'Kapybaror har simhud mellan tårna. Vi är jättebra simmare!',
+  'Jag älskar att bada i varmt vatten. Ahhh...',
+  'Kapybaror är världens chillaste djur. Det vet alla.',
+  'Kapybaror pratar med varandra genom att pipa, klicka och spinna!',
+];
+const CHEER = ['Snyggt!','Wiii!','Mums, {f}!','En burk klar!','Du är grym!','Wow!','Bra, {p}!'];
+function fill(t, f){ return t.replace('{p}', K.player || 'kompis').replace('{c}', capyName()).replace('{f}', f || 'frukt'); }
+let bubbleT = 0;
+function say(text, ms=2600){
+  const b = $('bubble'); b.textContent = text; b.classList.add('on');
+  clearTimeout(bubbleT); bubbleT = setTimeout(()=>b.classList.remove('on'), ms);
+}
+let happyT = 0;
+function happy(ms=1100){
+  const w = $('capyWrap'); w.classList.remove('happy'); void w.offsetWidth; w.classList.add('happy');
+  clearTimeout(happyT); happyT = setTimeout(()=>w.classList.remove('happy'), ms);
+}
+let factI = Math.floor(Math.random()*FACTS.length);
+function capyTap(){
+  SND.squeak(); happy(900);
+  const opts = [`Hej ${K.player || 'kompis'}! Jag heter ${capyName()}.`, FACTS[factI++ % FACTS.length], FACTS[factI++ % FACTS.length]];
+  say(opts[Math.floor(Math.random()*opts.length)], 3800);
+}
+function drawHeadFruit(animateLast){
+  const g = document.querySelector('#capy .head'); if(!g) return;
+  const n = Math.min(S.oranges, 3);
+  let h = '';
+  for(let i=0;i<n;i++){
+    const x = 120 - 21 + (i%2 ? 3 : -3), y = 6 - i*30;
+    h += `<g${animateLast && i===n-1 ? ' class="drop"' : ''}><use href="#f0" x="${x}" y="${y}" width="42" height="42"/></g>`;
+  }
+  g.innerHTML = h;
+}
+
+/* ---------------- layout ---------------- */
+function layout(){
+  const b = $('board'), W = b.clientWidth, H = b.clientHeight, N = G.jars.length;
+  let best = null;
+  for(let r=1; r<=3; r++){
+    const cols = Math.ceil(N/r);
+    const fW = (W - 8) / (cols * 1.62);
+    const fH = H / (r * (1.15 + CAP*0.96 + 0.42 + 0.30) + 0.1);
+    const f = Math.min(fW, fH, 84);
+    if(!best || f > best.f + 0.5) best = {r, cols, f};
+  }
+  const {r} = best, f = Math.floor(best.f);
+  const jw = Math.round(f*1.22), jh = Math.round(CAP*f*0.96 + f*0.42), head = f*1.15, shelfH = f*0.30, gap = f*0.40;
+  const rowH = head + jh + shelfH;
+  const total = rowH * r, y0 = Math.max(0, (H - total)/2);
+  const per = []; let left = N;
+  for(let i=0;i<r;i++){ const c = Math.ceil(left/(r-i)); per.push(c); left -= c; }
+  const pos = []; let shelves = ''; let idx = 0;
+  per.forEach((c,ri) => {
+    const rowW = c*jw + (c-1)*gap, x0 = (W - rowW)/2, top = y0 + ri*rowH + head;
+    for(let k=0;k<c;k++){ pos.push({x: x0 + k*(jw+gap), y: top}); idx++; }
+    shelves += `<div class="shelf" style="left:${x0 - gap*.6}px;width:${rowW + gap*1.2}px;top:${top + jh - 2}px"></div>`;
+  });
+  L = {f, jw, jh, pos};
+  $('shelves').innerHTML = shelves;
+  jarEls.forEach((e,i) => { const p = pos[i]; e.style.left = p.x+'px'; e.style.top = p.y+'px'; e.style.width = jw+'px'; e.style.height = jh+'px';
+    e.querySelector('.gl').style.height = jh+'px'; });
+  els.forEach((col,j) => col.forEach((el,k) => { el.style.width = el.style.height = f+'px'; place(el, ...slot(j,k)); }));
+  if(sel >= 0) lift(sel, true);
+}
+function slot(j,k){ const p = L.pos[j]; return [p.x + (L.jw - L.f)/2, p.y + L.jh - L.f*0.16 - (k+1)*L.f*0.96]; }
+function place(el,x,y){ el._x = x; el._y = y; el.style.transform = `translate(${x}px,${y}px)`; }
+
+/* ---------------- build a level ---------------- */
+function fruitEl(c){
+  const d = document.createElement('div'); d.className = 'fruit'; d._c = c;
+  d.innerHTML = `<svg viewBox="0 0 100 100"><use href="#f${c}"/></svg>`;
+  return d;
+}
+function build(){
+  const jz = $('jars'), fz = $('fruits');
+  jz.innerHTML = ''; fz.innerHTML = ''; $('fx').innerHTML = '';
+  jarEls = G.jars.map((j,i) => {
+    const e = document.createElement('div'); e.className = 'jar';
+    e.innerHTML = '<div class="gl"></div><div class="lid"></div>';
+    e.addEventListener('pointerdown', ev => { ev.preventDefault(); tapJar(i); });
+    jz.appendChild(e); return e;
+  });
+  els = G.jars.map(j => j.map(c => { const e = fruitEl(c); e.classList.add('fly'); fz.appendChild(e); return e; }));
+  sel = -1;
+  layout();
+  requestAnimationFrame(() => requestAnimationFrame(() => els.flat().forEach(e => e.classList.remove('fly'))));
+  refreshDone(false);
+  updateUI();
+}
+function startLevel(fresh){
+  if(fresh || !S.cur || S.cur.level !== S.level){
+    const jars = generate(S.level);
+    S.cur = {level:S.level, jars: jars.map(j=>j.slice()), init: jars.map(j=>j.slice()), hist: [], extra:false};
+    save();
+  }
+  G = S.cur;
+  build();
+  $('lvlN').textContent = S.level;
+  const c = levelConfig(S.level).colors;
+  $('lvlSub').textContent = `${c} sorters frukt`;
+  if(S.level === 1 && !G.hist.length) setTimeout(() => say('Tryck på en burk för att lyfta frukten. Tryck sen på en annan burk!', 6000), 500);
+  else if(!G.hist.length) setTimeout(() => say(['Nu kör vi!','Nivå '+S.level+'! Det här klarar du.','Vilken härlig dag för frukt!','Jag tror på dig, '+(K.player||'kompis')+'!'][S.level%4]), 400);
+}
+function updateUI(){
+  $('undoB').disabled = !G.hist.length;
+  $('restartB').disabled = !G.hist.length;
+  $('extraB').disabled = G.extra;
+  $('oc').textContent = S.oranges;
+  $('sndOn').style.display = K.sound ? '' : 'none';
+  $('sndOff').style.display = K.sound ? 'none' : '';
+}
+function refreshDone(celebrate){
+  G.jars.forEach((j,i) => {
+    const d = full(j), was = jarEls[i].classList.contains('done');
+    jarEls[i].classList.toggle('done', d);
+    if(d && !was && celebrate) celebrateJar(i);
+  });
+}
+
+/* ---------------- interaction ---------------- */
+function lift(j, instant){
+  const col = els[j], r = run(G.jars[j]);
+  const p = L.pos[j], dy = (p.y - L.f*1.08) - slot(j, col.length-1)[1];
+  for(let k=col.length-r; k<col.length; k++){
+    const el = col[k]; if(instant) el.classList.add('fly');
+    const [x,y] = slot(j,k); place(el, x, y + dy);
+    if(instant) requestAnimationFrame(()=>el.classList.remove('fly'));
+  }
+}
+function drop(j){
+  els[j].forEach((el,k) => place(el, ...slot(j,k)));
+}
+function setSel(j){
+  if(sel >= 0){ jarEls[sel].classList.remove('sel'); drop(sel); }
+  sel = j;
+  if(j >= 0){ jarEls[j].classList.add('sel'); lift(j); SND.lift(); }
+}
+function shake(j){
+  try{ jarEls[j].animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(-5px)'},{transform:'translateX(0)'}], {duration:300}); }catch(e){}
+  SND.nope();
+}
+function tapJar(j){
+  if(busy) return;
+  clearHint();
+  if(sel < 0){
+    const J = G.jars[j];
+    if(!J.length || full(J)){ shake(j); return; }
+    setSel(j); return;
+  }
+  if(sel === j){ setSel(-1); return; }
+  const a = sel;
+  if(canMove(G.jars, a, j)){ jarEls[a].classList.remove('sel'); sel = -1; move(a, j, true); }
+  else {
+    // tapping another jar that can't take the fruit: pick that jar instead, if it has fruit
+    const J = G.jars[j];
+    if(J.length && !full(J)){ setSel(j); }
+    else { shake(j); setSel(-1); }
+  }
+}
+function fly(el, x1, y1, delay, i, onLand){
+  const x0 = el._x, y0 = el._y, f = L.f;
+  const peak = Math.min(y0, y1) - f*0.9 - i*f*0.15;
+  const frames = [];
+  const steps = 14;
+  for(let s=0; s<=steps; s++){
+    const t = s/steps, u = 1-t;
+    // quadratic-ish arc: rise, glide, drop
+    const cx = (x0+x1)/2, cy = peak - f*0.4;
+    const x = u*u*x0 + 2*u*t*cx + t*t*x1;
+    const y = u*u*y0 + 2*u*t*cy + t*t*y1;
+    frames.push({transform:`translate(${x}px,${y}px)`, offset: t*0.82});
+  }
+  frames.push({transform:`translate(${x1}px,${y1 + f*0.06}px) scale(1.14,.84)`, offset:.9});
+  frames.push({transform:`translate(${x1}px,${y1}px) scale(1,1)`, offset:1});
+  el.classList.add('fly');
+  place(el, x1, y1);
+  let a = null;
+  try{ a = el.animate(frames, {duration: 430, delay, easing:'cubic-bezier(.45,.05,.55,.95)', fill:'backwards'}); }catch(e){}
+  const end = () => { el.classList.remove('fly'); onLand && onLand(); };
+  if(a) a.onfinish = end; else setTimeout(end, 430 + delay);
+  setTimeout(() => SND.land(i), delay + 380);
+}
+function move(a, b, record){
+  const n = canMove(G.jars, a, b);
+  if(!n) return false;
+  transfer(a, b, n);
+  if(record){
+    if(G.plan && G.plan.length && G.planAt === G.hist.length && G.plan[0][0]===a && G.plan[0][1]===b){ G.plan = G.plan.slice(1); G.planAt++; }
+    G.hist.push([a,b,n]);
+  }
+  return true;
+}
+function transfer(a, b, n, isUndo){
+  busy++;
+  const A = G.jars[a], B = G.jars[b];
+  let landed = 0;
+  for(let i=0;i<n;i++){
+    B.push(A.pop());
+    const el = els[a].pop(); els[b].push(el);
+    // put the flying fruit on top of the stack visually
+    el.parentNode.appendChild(el);
+    const [x,y] = slot(b, B.length-1);
+    fly(el, x, y, i*70, i, () => {
+      if(++landed === n){
+        busy--;
+        refreshDone(!isUndo);
+        afterMove(isUndo);
+      }
+    });
+  }
+  if(isUndo) SND.undo();
+  save(); updateUI();
+}
+function afterMove(isUndo){
+  save(); updateUI();
+  if(isUndo) return;
+  if(solved(G.jars)){ winLevel(); return; }
+  // stuck? no possible move at all
+  let any = false;
+  for(let a=0;a<G.jars.length && !any;a++) for(let b=0;b<G.jars.length;b++) if(canMove(G.jars,a,b)){ any=true; break; }
+  if(!any) setTimeout(()=>say('Oj, det tog stopp! Tryck på Ångra eller Extra burk.', 4000), 300);
+}
+function undo(){
+  if(busy || !G.hist.length) return;
+  clearHint();
+  if(sel >= 0) setSel(-1);
+  const [a,b,n] = G.hist.pop();
+  transfer(b, a, n, true);
+}
+function restart(){
+  if(busy) return;
+  clearHint();
+  G.jars = G.init.map(j=>j.slice()); G.hist = []; G.extra = false;
+  save(); build(); SND.undo();
+  say('Vi börjar om. Lugnt och skönt!');
+}
+function extraJar(){
+  if(busy || G.extra) return;
+  clearHint();
+  if(sel >= 0) setSel(-1);
+  G.extra = true; G.jars.push([]);
+  const e = document.createElement('div'); e.className = 'jar';
+  e.innerHTML = '<div class="gl"></div><div class="lid"></div>';
+  const i = jarEls.length;
+  e.addEventListener('pointerdown', ev => { ev.preventDefault(); tapJar(i); });
+  $('jars').appendChild(e); jarEls.push(e); els.push([]);
+  layout(); SND.plop(); save(); updateUI();
+  try{ e.animate([{transform:'scale(0)'},{transform:'scale(1.15)'},{transform:'scale(1)'}], {duration:400, easing:'ease-out'}); }catch(err){}
+  say('Här får du en extra burk!');
+}
+
+/* ---------------- hints ---------------- */
+let hintEls = [];
+function clearHint(){ hintEls.forEach(e => e.remove ? e.remove() : e.classList.remove('hint')); jarEls.forEach(e=>e.classList.remove('hint')); hintEls = []; }
+function hint(){
+  if(busy) return;
+  clearHint();
+  if(sel >= 0) setSel(-1);
+  let p = (G.plan && G.plan.length && G.planAt === G.hist.length) ? G.plan : solve(G.jars, 120000);
+  if(p && p.length){ G.plan = p; G.planAt = G.hist.length; }
+  if(p === false){ say('Hmm, nu går det inte att lösa längre. Ångra några drag!', 4000); return; }
+  if(!p || !p.length){ say('Testa själv lite! Du är nära.', 3000); return; }
+  const [a,b] = p[0];
+  jarEls[a].classList.add('hint'); jarEls[b].classList.add('hint');
+  const mk = (j, label) => {
+    const ar = document.createElement('div'); ar.className = 'arrow';
+    const P = L.pos[j];
+    ar.style.left = (P.x + L.jw/2)+'px'; ar.style.top = (P.y - Math.min(56, L.f*1.1))+'px';
+    ar.innerHTML = `<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="${label==='1'?'#ff7a3d':'#3aa7a8'}" stroke="#fff" stroke-width="3"/><text x="22" y="29" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Fredoka,sans-serif">${label}</text></svg>`;
+    $('fx').appendChild(ar); hintEls.push(ar);
+  };
+  mk(a,'1'); mk(b,'2');
+  say('Först burk 1, sen burk 2!', 3000);
+  setTimeout(clearHint, 4500);
+}
+
+/* ---------------- celebrations ---------------- */
+function celebrateJar(i){
+  SND.done();
+  const P = L.pos[i], cx = P.x + L.jw/2, cy = P.y + L.jh/2, fx = $('fx');
+  const c = CONF_COLORS[G.jars[i][0]];
+  for(let k=0;k<14;k++){
+    const s = document.createElement('div');
+    const isStar = k%3===0;
+    s.className = isStar ? 'star' : 'spark';
+    if(isStar) s.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd84a" stroke="#fff" stroke-width="1.5"/></svg>';
+    else s.style.background = k%2 ? c : '#fff';
+    s.style.left = cx+'px'; s.style.top = cy+'px';
+    fx.appendChild(s);
+    const ang = (k/14)*Math.PI*2, dist = L.jw*(0.9 + Math.random()*0.8);
+    try{
+      s.animate([{transform:'translate(0,0) scale(.3)', opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist - 20}px) scale(1) rotate(180deg)`, opacity:0}],
+        {duration: 700 + Math.random()*300, easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish = () => s.remove();
+    }catch(e){ s.remove(); }
+  }
+  try{ jarEls[i].animate([{transform:'scale(1)'},{transform:'scale(1.08,.94)'},{transform:'scale(.97,1.04)'},{transform:'scale(1)'}],{duration:450}); }catch(e){}
+  if(!solved(G.jars)){
+    happy();
+    say(fill(CHEER[Math.floor(Math.random()*CHEER.length)], FRUIT_NAMES[G.jars[i][0]]), 1800);
+  }
+}
+function winLevel(){
+  busy++;
+  const done = S.level;
+  S.oranges++; S.level++; S.cur = null; save();
+  setTimeout(() => {
+    SND.win(); confetti(); happy(2200);
+    say(`Jippi! Tack för apelsinen, ${K.player || 'kompis'}!`, 3000);
+    drawHeadFruit(true);
+    setTimeout(() => SND.plop(), 600);
+    $('oc').textContent = S.oranges;
+    const sc = $('score'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+  }, 450);
+  setTimeout(() => {
+    $('winT').textContent = `Nivå ${done} klar!`;
+    const n = Math.min(S.oranges, 10);
+    let r = ''; for(let i=0;i<n;i++) r += `<svg viewBox="0 0 100 100" style="animation-delay:${i*.08}s"><use href="#f0"/></svg>`;
+    $('winR').innerHTML = r;
+    $('winP').textContent = `${K.player ? 'Bra jobbat, '+K.player+'! ' : 'Bra jobbat! '}${capyName()} har fått ${S.oranges} ${S.oranges===1?'apelsin':'apelsiner'}.`;
+    $('win').classList.remove('hide');
+    busy--;
+  }, 2300);
+}
+
+/* confetti on a canvas */
+let confRAF = 0;
+function confetti(){
+  const cv = $('conf'), dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = innerWidth, h = innerHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const cx = cv.getContext('2d'); cx.setTransform(dpr,0,0,dpr,0,0);
+  const P = [];
+  for(let i=0;i<140;i++) P.push({x: w/2 + (Math.random()-.5)*w*.3, y: h*.45, vx:(Math.random()-.5)*14, vy: -Math.random()*16-6,
+    r: 5+Math.random()*6, c: CONF_COLORS[i%8], rot: Math.random()*6, vr:(Math.random()-.5)*.4, round: i%4===0});
+  const t0 = performance.now();
+  cancelAnimationFrame(confRAF);
+  (function step(t){
+    const age = t - t0;
+    cx.clearRect(0,0,w,h);
+    P.forEach(p => {
+      p.vy += .42; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot); cx.fillStyle = p.c; cx.globalAlpha = Math.max(0, 1 - age/3200);
+      if(p.round){ cx.beginPath(); cx.arc(0,0,p.r*.6,0,7); cx.fill(); } else cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);
+      cx.restore();
+    });
+    if(age < 3200) confRAF = requestAnimationFrame(step); else cx.clearRect(0,0,w,h);
+  })(t0);
+}
+
+/* ---------------- menus ---------------- */
+function openStart(){
+  $('playB').textContent = S.level > 1 || (S.cur && S.cur.hist.length) ? `Fortsätt på nivå ${S.level}` : 'Spela!';
+  $('resetB').textContent = 'Börja om från nivå 1'; $('resetB').classList.remove('warn'); resetArm = false;
+  $('resetB').style.display = S.level > 1 ? '' : 'none';
+  $('start').classList.remove('hide');
+}
+let resetArm = false;
+$('resetB').addEventListener('click', () => {
+  if(!resetArm){ resetArm = true; $('resetB').textContent = 'Säker? Tryck igen för att börja om'; $('resetB').classList.add('warn'); return; }
+  S.level = 1; S.oranges = 0; S.cur = null; save(); drawHeadFruit(); startLevel(true); openStart();
+});
+$('playB').addEventListener('click', () => {
+  unlockAudio();
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  $('start').classList.add('hide');
+  setTimeout(() => { happy(); SND.squeak(); say(K.player ? `Hej ${K.player}! Jag heter ${capyName()}. Ska vi sortera frukt?` : `Hej! Jag heter ${capyName()}. Ska vi sortera frukt?`, 3500); }, 250);
+});
+$('nextB').addEventListener('click', () => { $('win').classList.add('hide'); startLevel(true); });
+$('homeB').addEventListener('click', () => { location.href = 'index.html'; });
+$('undoB').addEventListener('click', undo);
+$('restartB').addEventListener('click', restart);
+$('hintB').addEventListener('click', hint);
+$('extraB').addEventListener('click', extraJar);
+$('sndB').addEventListener('click', () => { K.sound = !K.sound; Kappy.saveSettings(); updateUI(); if(K.sound){ unlockAudio(); SND.lift(); } });
+document.addEventListener('keydown', e => {
+  if(e.target.tagName === 'INPUT') return;
+  if((e.metaKey||e.ctrlKey) && e.key==='z'){ e.preventDefault(); undo(); }
+  else if(e.key === 'Escape' && sel >= 0) setSel(-1);
+});
+// tapping empty board space drops the selection
+$('board').addEventListener('pointerdown', e => { if(e.target === $('board') || e.target.id==='shelves' || e.target.classList.contains('shelf')) { if(sel>=0 && !busy) setSel(-1); } });
+
+// keep the water line at the capybara's chin, whatever the screen shape
+function sceneLayout(){
+  const sc = $('scene'), w = $('capyWrap'), ch = w.offsetHeight;
+  const water = Math.max(0, sc.clientHeight - (w.offsetTop + ch)) + ch*0.06;
+  $('poolFront').style.height = water+'px';
+  $('poolBack').style.height = (water + ch*0.14)+'px';
+  $('hills').style.bottom = (water + ch*0.14 - 4)+'px';
+  sc.querySelectorAll('.steam').forEach(e => e.style.bottom = water+'px');
+}
+let rT = 0;
+const relayout = () => { sceneLayout(); if(G) layout(); };
+addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(relayout, 60); });
+addEventListener('orientationchange', () => setTimeout(relayout, 300));
+
+/* ---------------- boot ---------------- */
+$('capyBob').innerHTML = capySVG('capy');
+$('startPic').innerHTML = capySVG('');
+$('capy').addEventListener('pointerdown', e => { e.preventDefault(); capyTap(); });
+drawHeadFruit();
+function start(){
+  sceneLayout();
+  startLevel(false);
+  openStart();
+}
+const hot = window.claude && window.claude.hot;
+if(hot && hot.snapshot) hot.snapshot(() => S);
+if(document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
+}
+</script>
+</body>
+</html>
