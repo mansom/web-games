@@ -29,3 +29,4 @@ Små roliga spel i webbläsaren. Vanliga HTML-, CSS- och JS-filer, utan byggsteg
 
 ## Commits
 - Repot är publikt. Commit-meddelanden ska vara högst 2–3 ord, till exempel "Uppdaterade texter".
+- Inga extra rader i commit-meddelanden (inga Co-Authored-By eller Claude-Session).
