@@ -139,7 +139,8 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
 </div>
 
 <script>
-{
+(function(){
+'use strict';
 const $ = id => document.getElementById(id);
 const K = Kappy.settings;
 const read = k => { try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } };
@@ -192,7 +193,7 @@ addEventListener('resize', sceneLayout);
 sceneLayout(); updateWho();
 if(!K.player) openNames();
 else setTimeout(() => { happy(); say(`Hej ${Kappy.player()}! Vad vill du spela?`); }, 400);
-}
+})();
 </script>
 </body>
 </html>

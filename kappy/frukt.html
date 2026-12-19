@@ -331,7 +331,8 @@ svg .eyesHappy{display:none}
 <canvas id="conf"></canvas>
 
 <script>
-{
+(function(){
+'use strict';
 /* ---------------- settings & data ---------------- */
 const CAP = 4;
 const FRUIT_NAMES = ['apelsiner','äpplen','citroner','blåbär','vindruvor','kiwi','vattenmeloner','kokosnötter'];
@@ -857,7 +858,7 @@ function start(){
 const hot = window.claude && window.claude.hot;
 if(hot && hot.snapshot) hot.snapshot(() => S);
 if(document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
-}
+})();
 </script>
 </body>
 </html>

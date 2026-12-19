@@ -303,7 +303,8 @@ svg{display:block}
 <canvas id="conf"></canvas>
 
 <script>
-{
+(function(){
+'use strict';
 const $ = id => document.getElementById(id);
 const K = Kappy.settings;
 const KEY = 'kappy-pizza-v1';
@@ -706,7 +707,7 @@ let rT = 0;
 addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(layout, 60); });
 layout();
 newPizza();
-}
+})();
 </script>
 </body>
 </html>

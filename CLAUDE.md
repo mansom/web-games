@@ -19,6 +19,8 @@ Små roliga spel i webbläsaren. Vanliga HTML-, CSS- och JS-filer, utan byggsteg
 ## Surfplatta och mobil
 - Allt ska fungera bra på iPad och mobil, med äldre Safari (iOS 16) som lägsta nivå.
   Undvik sådant som kom senare, till exempel CSS `light-dark()` och CSS-nesting.
+- Lägg sidornas JavaScript i en funktion, `(function(){ 'use strict'; … })();`, inte i ett naket block `{ … }`.
+  Safari på iOS 16 tappar bort variabler i block ("Can't find variable").
 - Stora tryckytor, inga hover-beroenden, och ingen zoom vid dubbeltryck.
 - Testa i iPad-storlek (stående och liggande) och i mobilstorlek innan du pushar.
 
