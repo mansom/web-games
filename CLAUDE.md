@@ -13,6 +13,8 @@ Små roliga spel i webbläsaren. Vanliga HTML-, CSS- och JS-filer, utan byggsteg
 - `kappy/shared.js` har det som spelen delar: Kappy-bilden, namn/inställningar och ljud.
   Använd den i nya spel i stället för att kopiera.
 - Byt inte namn på nycklarna i localStorage, annars tappar spelarna sina framsteg.
+- Kappy kan installeras som app (`manifest.webmanifest`, `sw.js`, `icons/`). Nya sidor i `kappy/` behöver
+  samma `<link rel="manifest">`-rader i `<head>` och läggas till i `FILES` i `sw.js`.
 
 ## Surfplatta och mobil
 - Allt ska fungera bra på iPad och mobil, med äldre Safari (iOS 16) som lägsta nivå.

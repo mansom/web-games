@@ -93,6 +93,18 @@ svg .eyes{animation:kappyBlink 5s infinite;transform-origin:120px 76px;transform
   let lastTouch = 0;
   document.addEventListener('touchend', e => { const n = Date.now(); if(n - lastTouch < 350 && e.target.tagName !== 'INPUT') e.preventDefault(); lastTouch = n; }, {passive:false});
 
+  /* Som app på hemskärmen: länkar till våra egna sidor öppnas i appen, inte i webbläsaren */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if(!a || a.target || a.origin !== location.origin || e.defaultPrevented) return;
+    e.preventDefault();
+    location.href = a.href;
+  });
+  /* Service worker: gör spelen installerbara och spelbara utan internet */
+  if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && /\/kappy\//.test(location.pathname)){
+    try{ navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}
+  }
+
   window.Kappy = {
     settings, saveSettings, svg, CHEF_HAT, NAPKIN, unlock, tone, noise, squeak,
     name: () => settings.capy || 'Kappy',
