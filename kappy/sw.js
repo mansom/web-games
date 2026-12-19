@@ -1,8 +1,8 @@
 /* Gör att spelen kan installeras och fungerar utan internet.
    Hämtar alltid från nätet först, så att nya versioner syns direkt,
    och använder sparade kopior bara när nätet inte svarar. */
-const CACHE = 'kappy-v1';
-const FILES = ['./', 'index.html', 'frukt.html', 'pizza.html', 'shared.js', 'manifest.webmanifest',
+const CACHE = 'kappy-v2';
+const FILES = ['./', 'index.html', 'frukt.html', 'pizza.html', 'smink.html', 'shared.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

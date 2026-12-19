@@ -13,11 +13,15 @@ Nivåerna tar aldrig slut, från 3 upp till 8 sorters frukt, och alla nivåer g�
 med fingret, lägg på pålägg (13 sorter) och grädda i ugnen. Ibland visas beställningen som bilder,
 ibland som en gåta. Det finns bara ett rätt svar. Med "Plocka bort" tar man bort pålägg man inte vill ha.
 
+**Sminklådan** (`smink.html`): släng det gamla trasiga sminket, skrubba lådan ren med svampen och
+lägg sedan nytt smink och nya verktyg i rätt fack. Varje sak har ett bestämt fack. I regel-lådorna ska
+läppstiften eller nagellacken ligga i en viss ordning. Till sist får man sminka Kappy.
+
 ## Filer
 
 - `index.html`: menyn där man väljer spel och skriver in namn
 - `shared.js`: det som alla spel delar: Kappy-bilden, namnen och ljuden
-- `frukt.html`, `pizza.html`: spelen
+- `frukt.html`, `pizza.html`, `smink.html`: spelen
 
 Inga beroenden förutom typsnittet Fredoka från Google Fonts. Framstegen sparas i webbläsaren på enheten.
 

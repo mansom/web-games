@@ -96,6 +96,15 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
     <circle cx="50" cy="55" r="12" fill="#4a6fe0" stroke="#2c48a8" stroke-width="2.5"/>
     <circle cx="50" cy="32" r="12" fill="#ec3b3b" stroke="#b81f26" stroke-width="2.5"/>
   </symbol>
+  <symbol id="icSmink" viewBox="0 0 100 100">
+    <rect x="8" y="22" width="84" height="64" rx="12" fill="#e85d9a"/>
+    <rect x="14" y="28" width="72" height="52" rx="8" fill="#ffd3e6"/>
+    <rect x="20" y="34" width="12" height="40" rx="3" fill="#ffe4f0"/><rect x="36" y="34" width="12" height="40" rx="3" fill="#ffe4f0"/>
+    <path d="M22 54V40l8-5v19z" fill="#e8365d"/><rect x="22" y="54" width="8" height="18" rx="2" fill="#e8c25a"/>
+    <path d="M38 54V40l8-5v19z" fill="#9b4dca"/><rect x="38" y="54" width="8" height="18" rx="2" fill="#e8c25a"/>
+    <circle cx="68" cy="54" r="15" fill="#c0447e"/><circle cx="68" cy="54" r="11" fill="#ffb3cf"/>
+    <path d="M80 18l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#ffd84a"/>
+  </symbol>
   <symbol id="icPizza" viewBox="0 0 100 100">
     <circle cx="50" cy="52" r="44" fill="#e9a55b"/>
     <circle cx="50" cy="52" r="37" fill="#d9442e"/>
@@ -148,6 +157,7 @@ const read = k => { try{ return JSON.parse(localStorage.getItem(k)) || {}; }catc
 const GAMES = [
   {href:'frukt.html', icon:'icFrukt', name:'Fruktpusslet', text:'Sortera frukten i burkarna.', prog: () => { const d = read('kapy-fruktpussel-v1'); return d.level > 1 ? `Nivå ${d.level}` : 'Nytt!'; }},
   {href:'pizza.html', icon:'icPizza', name:'Pizzabageriet', text:'Baka precis den pizza Kappy vill ha.', prog: () => { const d = read('kappy-pizza-v1'); return d.level > 1 ? `Pizza ${d.level}` : 'Nytt!'; }},
+  {href:'smink.html', icon:'icSmink', name:'Sminklådan', text:'Städa och sortera Kappys sminklåda.', prog: () => { const d = read('kappy-smink-v1'); return d.level > 1 ? `Låda ${d.level}` : 'Nytt!'; }},
 ];
 $('games').innerHTML = GAMES.map(g => `<a class="game" href="${g.href}"><svg class="ic" viewBox="0 0 100 100"><use href="#${g.icon}"/></svg><div><b>${g.name}</b><span>${g.text}</span><i>${g.prog()}</i></div></a>`).join('');
 
