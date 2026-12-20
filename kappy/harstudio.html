@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Hårstudion</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kappy">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffe2c2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#4a2a17;--accent:#8a5cf6;--lilac:#c9b6f0;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#f3ecff;color:var(--ink);font:17px/1.4 Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+svg{display:block}
+
+#app{position:fixed;inset:0;display:grid;gap:8px;
+  padding:calc(var(--safe-t) + 8px) calc(var(--safe-r) + 10px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 10px);
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "task" "stage"}
+#top{grid-area:top;display:flex;align-items:center;gap:10px}
+#taskRow{grid-area:task;display:flex;gap:10px;align-items:stretch;position:relative;z-index:30}
+#stage{grid-area:stage;position:relative;border-radius:28px;overflow:hidden;touch-action:none;
+  background:repeating-linear-gradient(90deg,#fbf6ff 0 34px,#f4ecff 34px 68px);box-shadow:inset 0 0 0 3px #e2d4ff}
+
+/* topplisten */
+.ib{width:48px;height:48px;border-radius:16px;background:#fff9;display:grid;place-items:center;box-shadow:0 2px 0 #0001;flex:none}
+.ib:active{transform:scale(.9)}
+.ib svg{width:26px;height:26px}
+#lvl{flex:1;text-align:center;font-weight:700;font-size:clamp(22px,4vw,32px);line-height:1.1}
+#lvl small{display:block;font-size:.55em;font-weight:500;opacity:.7}
+#starsTot{display:flex;align-items:center;gap:4px;background:#fff9;border-radius:16px;height:48px;padding:0 12px 0 8px;font-weight:700;font-size:20px}
+#starsTot svg{width:28px;height:28px}
+
+/* Kappy + uppgift */
+#kappyBox{position:relative;width:112px;height:112px;flex:none;border-radius:24px;background:linear-gradient(#e6dcff,#c9b6f0)}
+#kappyClip{position:absolute;inset:0;overflow:hidden;border-radius:24px}
+#kappyIn{position:absolute;left:50%;top:0;height:130%;aspect-ratio:1;transform:translate(-50%,-18%)}
+#kappyIn svg{width:100%;height:100%;overflow:visible;cursor:pointer}
+#kappyBox.happy #kappyIn{animation:hop .5s ease-out 2}
+#kappyBox.sad #kappyIn{animation:droop 1.2s ease-in-out}
+@keyframes hop{40%{transform:translate(-50%,-26%)}70%{transform:translate(-50%,-18%) scale(1.04,.96)}}
+@keyframes droop{30%,70%{transform:translate(-50%,-12%) rotate(-4deg)}}
+#task{flex:1;background:#fff;border-radius:24px;padding:10px 16px;box-shadow:0 5px 0 var(--lilac);display:flex;flex-direction:column;justify-content:center;min-height:112px}
+#steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#steps span{font-size:14px;font-weight:600;padding:2px 10px;border-radius:12px;background:#f1ebff;color:#7d68a8}
+#steps span.on{background:var(--accent);color:#fff}
+#steps span.ok{background:#d9f2d9;color:#2f7a2f}
+#taskT{font-size:clamp(18px,2.6vw,22px);font-weight:600;line-height:1.25}
+#wishRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+#wishRow:empty{display:none}
+#wishRow b{font-size:15px;color:#7d68a8;margin-right:2px}
+.wc{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 4px;border-radius:14px;background:#f6f1ff;font-size:15px;font-weight:600;box-shadow:inset 0 0 0 2px #e2d4ff}
+.wc svg{width:26px;height:26px;flex:none}
+.wc i{display:block;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 -3px 0 #0002,0 0 0 2px #fff}
+
+#bubble{position:absolute;z-index:40;left:8px;top:calc(100% + 12px);width:max-content;max-width:min(360px,80vw);background:#fff;border-radius:20px;padding:10px 16px;font-size:18px;font-weight:500;
+  box-shadow:0 4px 0 #0000001a,0 0 0 3px #d8c8ff;opacity:0;transform:scale(.6);transform-origin:30px 0;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none}
+#bubble::before{content:"";position:absolute;left:36px;top:-12px;border:12px solid transparent;border-bottom-color:#fff;border-top:0}
+#bubble.on{opacity:1;transform:none}
+
+/* salongen */
+#scene{position:absolute;transition:transform .6s cubic-bezier(.3,1.2,.5,1)}
+#scene.away{transform:translateX(120%)}
+#scene > svg,#scene > canvas{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#scene.shine::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,#ffffffc0 45%,transparent 60%) no-repeat;background-size:250% 100%;background-position:-60% 0;animation:shine 1.1s ease-out}
+@keyframes shine{from{background-position:120% 0}to{background-position:-60% 0}}
+#scene .k-happy,#scene .k-sad,#scene .k-open{display:none}
+#cust.happy .k-happy,#cust.sad .k-sad{display:inline}
+#cust.happy .k-eyes,#cust.sad .k-eyes{display:none}
+#cust.open .k-open{display:inline}
+#cust.open .k-mouth{display:none}
+.k-eyes{animation:kBlink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes kBlink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+
+#cbub{position:absolute;z-index:45;background:#fff;border-radius:20px;padding:10px 14px;font-size:18px;font-weight:500;max-width:min(300px,70%);
+  box-shadow:0 4px 0 #0000001a,0 0 0 3px #ffc4dd;opacity:0;transform:scale(.6);transform-origin:0 100%;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s;pointer-events:none}
+#cbub.on{opacity:1;transform:none}
+#cbub b{color:#d63f84}
+
+/* verktyg */
+#tools{position:absolute;z-index:20;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px;padding:10px;
+  background:#ffffffa8;box-shadow:0 0 0 3px #e2d4ff}
+#tools.hide{display:none}
+#tools .hint{width:100%;text-align:center;font-weight:600;font-size:16px;color:#7d68a8}
+.tb{width:84px;height:90px;border-radius:22px;background:#fff;box-shadow:0 5px 0 var(--lilac),0 0 0 3px #e6dcff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600;gap:2px;touch-action:none}
+.tb svg{width:54px;height:54px;overflow:visible}
+.tb span{color:var(--ink)}
+.tb:active{transform:translateY(3px)}
+.tb.on{background:#fff4c8;box-shadow:0 5px 0 #e0b23a,0 0 0 4px #ffc83d}
+.tb.big{width:110px;height:116px;font-size:16px}
+.tb.big svg{width:76px;height:76px}
+.sw{width:52px;height:52px;border-radius:50%;box-shadow:0 4px 0 #0002,inset 0 -6px 0 #0002;border:4px solid #fff}
+.sw.on{transform:scale(1.16);box-shadow:0 0 0 4px var(--ink),inset 0 -6px 0 #0002}
+.sw.rb{background:conic-gradient(#e8303a,#ff8a1f,#ffd23a,#3fc25a,#22c3c3,#3a7bff,#9b4dff,#ff6fae,#e8303a)}
+.klar{height:62px;padding:0 28px;border-radius:20px;background:#3fbf6a;color:#fff;font-size:23px;font-weight:700;box-shadow:0 5px 0 #2a8a4a}
+.klar:active{transform:translateY(3px);box-shadow:0 2px 0 #2a8a4a}
+.klar.pulse{animation:kpulse 1s ease-in-out infinite}
+@keyframes kpulse{50%{transform:scale(1.1)}}
+#cur{position:absolute;z-index:70;left:0;top:0;pointer-events:none;display:none;transform-origin:0 0}
+#cur.on{display:block}
+#cur svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 6px #0003)}
+#cur .bl1,#cur .bl2{transition:transform .08s;transform-origin:58px 50px}
+#cur.snip .bl1{transform:rotate(9deg)}
+#cur.snip .bl2{transform:rotate(-9deg)}
+#accL{position:absolute;inset:0;pointer-events:none;z-index:15}
+.acc{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;transform-origin:50% 50%}
+.acc svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 0 #0003)}
+.acc.drag{z-index:5}
+.acc.drag svg{filter:drop-shadow(0 10px 8px #0004)}
+.acc.pop{animation:apop .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes apop{from{transform:scale(.3)}}
+.acc.lock{pointer-events:none}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:#e9dfffe6;transition:opacity .3s}
+.ov.hide{opacity:0;pointer-events:none}
+.card{background:#fff;border-radius:32px;padding:22px 24px 24px;width:min(440px,100%);max-height:100%;overflow:auto;text-align:center;box-shadow:0 10px 0 var(--lilac)}
+.card h1,.card h2{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:4px 0 8px;color:#7a4ad8}
+.card p{margin:6px 0 10px;font-size:18px}
+.card .pic{width:min(170px,45%);aspect-ratio:1;margin:0 auto 34px}
+.big{display:block;width:100%;margin-top:16px;height:64px;border-radius:22px;background:var(--accent);color:#fff;font-size:24px;font-weight:700;box-shadow:0 6px 0 #5b36b8;text-decoration:none;line-height:64px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #5b36b8}
+.big.alt{background:#fff;color:var(--ink);border:3px solid #d8c8ff;box-shadow:0 6px 0 #d8c8ff;line-height:58px;font-size:21px}
+.stars{display:flex;justify-content:center;gap:8px;margin:6px 0}
+.stars svg{width:64px;height:64px;animation:pop .5s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+#winList{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:4px 0}
+#winList .wc.ok{background:#e3f7e3;box-shadow:inset 0 0 0 2px #9fd9a0}
+#winList .wc.no{background:#fff0f0;box-shadow:inset 0 0 0 2px #f3b5b5}
+#winCard{transform:scale(.7);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#win:not(.hide) #winCard{transform:none}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+#win{place-items:end center;background:#e9dfff40}
+@media (orientation:landscape){#win{place-items:center end}#winCard{width:min(380px,40vw)}}
+@media (max-width:500px){.sw{width:46px;height:46px}.tb{width:74px;height:82px;font-size:13px}.tb svg{width:48px;height:48px}.klar{height:54px;padding:0 20px;font-size:20px}#tools{gap:8px}#steps span{font-size:12px;padding:1px 7px}}
+@media (max-height:500px){#app{gap:5px;padding-top:calc(var(--safe-t) + 4px);padding-bottom:calc(var(--safe-b) + 4px)}.ib,#starsTot{height:38px}.ib{width:38px}#lvl{font-size:20px}#lvl small{display:none}#kappyBox,#kappyClip{width:64px;height:64px}#task{min-height:64px;padding:5px 12px;box-shadow:0 3px 0 var(--lilac)}#steps{margin-bottom:2px}#steps span{font-size:11px;padding:0 6px}#taskT{font-size:15px}#wishRow{margin-top:2px}.wc{font-size:13px;padding:1px 8px 1px 3px}.wc svg{width:20px;height:20px}.wc i{width:16px;height:16px}.sw{width:40px;height:40px}.tb{width:66px;height:70px;font-size:12px}.tb svg{width:40px;height:40px}.tb.big{width:84px;height:90px}.tb.big svg{width:56px;height:56px}.klar{height:46px;font-size:18px;padding:0 16px}#tools{gap:6px;padding:6px}#tools .hint{font-size:13px}#cbub{font-size:15px;padding:6px 10px}#bubble{font-size:15px}}
+@media (prefers-reduced-motion:reduce){#scene.shine::after{animation:none}.k-eyes{animation:none}.klar.pulse{animation:none}}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#ffc83d" stroke="#e59b12" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="starOff" viewBox="0 0 24 24"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#f1e2d4" stroke="#e3cbb6" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div id="app">
+  <header id="top">
+    <button class="ib" id="homeB" aria-label="Till menyn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+    <div id="lvl">Kund <span id="lvlN">1</span><small id="lvlSub">Hårstudion</small></div>
+    <div id="starsTot"><svg viewBox="0 0 24 24"><use href="#star"/></svg><span id="sc">0</span></div>
+    <button class="ib" id="sndB" aria-label="Ljud av/på"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#4a2a17"/><g id="sndOn"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><g id="sndOff" style="display:none"><path d="M16 9l5 6M21 9l-5 6"/></g></svg></button>
+  </header>
+  <section id="taskRow">
+    <div id="kappyBox"><div id="kappyClip"><div id="kappyIn"></div></div><div id="bubble"></div></div>
+    <div id="task">
+      <div id="steps"></div>
+      <div id="taskT"></div>
+      <div id="wishRow"></div>
+    </div>
+  </section>
+  <main id="stage">
+    <div id="scene">
+      <svg id="bodyL" viewBox="-260 -250 520 650"></svg>
+      <canvas id="hairB"></canvas>
+      <svg id="headL" viewBox="-260 -250 520 650"></svg>
+      <canvas id="hairF"></canvas>
+    </div>
+    <div id="accL"></div>
+    <div id="cbub"></div>
+    <div id="tools"></div>
+    <div id="cur"></div>
+  </main>
+</div>
+
+<div class="ov" id="start">
+  <div class="card">
+    <div class="pic" id="startPic"></div>
+    <h1>Hårstudion</h1>
+    <p>Välkommen till Kappys hårstudio! Kunderna vill ha nya frisyrer. Tvätta, föna, klipp, färga och pynta håret precis som de vill ha det.</p>
+    <button class="big" id="playB">Öppna salongen!</button>
+    <a class="big alt" href="index.html">Till menyn</a>
+  </div>
+</div>
+
+<div class="ov hide" id="win">
+  <div class="card" id="winCard">
+    <h2 id="winT">Så snyggt!</h2>
+    <div class="stars" id="winS"></div>
+    <p id="winP"></p>
+    <div id="winList"></div>
+    <button class="big" id="nextB">Nästa kund</button>
+  </div>
+</div>
+<canvas id="conf"></canvas>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const K = Kappy.settings;
+const KEY = 'kappy-har-v1';
+let S = {n:1, stars:0};
+try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d) Object.assign(S, d); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+
+/* ---------------- hjälpfunktioner ---------------- */
+const TAU = Math.PI*2, PI = Math.PI;
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const lerp = (a,b,t) => a + (b-a)*t, clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const hex2rgb = h => { const n = parseInt(h.slice(1),16); return [n>>16, n>>8&255, n&255]; };
+const mixc = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+const rgbs = (c,a) => a == null ? `rgb(${c[0]|0},${c[1]|0},${c[2]|0})` : `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+function shade(hex, f){
+  const n = parseInt(hex.slice(1),16); let r = n>>16, g = n>>8&255, b = n&255;
+  const t = f < 0 ? 0 : 255, p = Math.abs(f);
+  r = Math.round(r + (t-r)*p); g = Math.round(g + (t-g)*p); b = Math.round(b + (t-b)*p);
+  return '#' + ((1<<24) + (r<<16) + (g<<8) + b).toString(16).slice(1);
+}
+// vinkel räknad från rakt nedåt; s = vilken sida av huvudet håret hänger på
+function relA(a, s){ let r = a - PI/2; r = ((r + PI) % TAU + TAU) % TAU - PI; if(s < 0 && r < -PI + 1e-6) r = PI; return r; }
+function segX(ax,ay,bx,by,cx,cy,dx,dy){
+  const r1x = bx-ax, r1y = by-ay, r2x = dx-cx, r2y = dy-cy, den = r1x*r2y - r1y*r2x;
+  if(Math.abs(den) < 1e-9) return -1;
+  const t = ((cx-ax)*r2y - (cy-ay)*r2x)/den, u = ((cx-ax)*r1y - (cy-ay)*r1x)/den;
+  return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? t : -1;
+}
+
+/* ---------------- färger och saker ---------------- */
+const DYES = [
+  {hex:'#ff6fae', name:'Rosa',   adj:'rosa'},
+  {hex:'#e8303a', name:'Rött',   adj:'rött'},
+  {hex:'#ff8a1f', name:'Orange', adj:'orange'},
+  {hex:'#ffd23a', name:'Gult',   adj:'gult'},
+  {hex:'#3fc25a', name:'Grönt',  adj:'grönt'},
+  {hex:'#22c3c3', name:'Turkost',adj:'turkost'},
+  {hex:'#3a7bff', name:'Blått',  adj:'blått'},
+  {hex:'#9b4dff', name:'Lila',   adj:'lila'},
+];
+DYES.forEach(d => d.rgb = hex2rgb(d.hex));
+const RAINBOW = [1,2,3,4,5,6,7,0];
+const ACC_COLS = ['#ff5c8a','#ffc83d','#3fc25a','#3a7bff','#9b4dff','#22c3c3'];
+const DECO = {
+  diadem: {name:'Diadem',     wish:'ett diadem'},
+  bow:    {name:'Rosett',     wish:'en rosett'},
+  flower: {name:'Blomma',     wish:'en blomma i håret'},
+  clip:   {name:'Hårspänne',  wish:'hårspännen'},
+  star:   {name:'Stjärna',    wish:'en stjärna i håret'},
+  glitter:{name:'Glitter',    wish:'glitter i håret'},
+};
+const STYLE = {rakt:'Rakt', lockigt:'Lockigt', spretigt:'Spretigt'};
+function accArt(kind, c){
+  const d = shade(c, -.3), l = shade(c, .5);
+  switch(kind){
+    case 'clip': return {w:74, h:26, svg:`<svg viewBox="-37 -13 74 26"><rect x="-35" y="-10" width="70" height="20" rx="10" fill="${c}" stroke="${d}" stroke-width="3"/><path d="M-26 -3h40" stroke="${l}" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="0" r="4" fill="#fff"/></svg>`};
+    case 'bow': return {w:86, h:56, svg:`<svg viewBox="-43 -28 86 56"><path d="M0 0L-40-24v48z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M0 0L40-24v48z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><path d="M-30-12l18 8M30-12l-18 8" stroke="${l}" stroke-width="3" stroke-linecap="round"/><circle r="10" fill="${shade(c,-.12)}" stroke="${d}" stroke-width="3"/></svg>`};
+    case 'flower': return {w:64, h:64, svg:`<svg viewBox="-32 -32 64 64">${[0,72,144,216,288].map(a => `<ellipse cx="0" cy="-16" rx="11" ry="15" fill="${c}" stroke="${d}" stroke-width="2.5" transform="rotate(${a})"/>`).join('')}<circle r="10" fill="#ffd84a" stroke="#e0a91c" stroke-width="2.5"/></svg>`};
+    case 'star': return {w:60, h:60, svg:`<svg viewBox="-30 -30 60 60"><path d="M0-27l7.6 15.6 17.2 2.4-12.4 12 3 17L0 12l-15.4 8 3-17-12.4-12 17.2-2.4z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/><circle cx="-6" cy="-6" r="4" fill="#fff" opacity=".7"/></svg>`};
+    case 'diadem': return {w:250, h:120, svg:`<svg viewBox="-125 -60 250 120"><path d="M-108 52Q-104-42 0-46Q104-42 108 52" fill="none" stroke="#e0a91c" stroke-width="16" stroke-linecap="round"/><path d="M-108 52Q-104-42 0-46Q104-42 108 52" fill="none" stroke="#ffd84a" stroke-width="9" stroke-linecap="round"/>${[[-62,-28],[0,-46],[62,-28]].map(([x,y],i) => `<path d="M${x} ${y-(i===1?24:16)}l${i===1?12:9} ${i===1?18:13}-${i===1?12:9} ${i===1?14:10}-${i===1?12:9}-${i===1?14:10}z" fill="${i===1?c:l}" stroke="${d}" stroke-width="2.5" stroke-linejoin="round"/>`).join('')}</svg>`};
+  }
+}
+/* verktygen, ritade i 100x100 */
+const ICON = {
+  shower: () => `<svg viewBox="0 0 100 100"><path d="M46 30V16q0-8 8-8h28" stroke="#8a98a8" stroke-width="8" fill="none" stroke-linecap="round"/><ellipse cx="46" cy="36" rx="30" ry="12" fill="#dfe6ee" stroke="#8a98a8" stroke-width="4"/><g fill="#5ab8f5"><circle cx="30" cy="58" r="4"/><circle cx="46" cy="62" r="4"/><circle cx="62" cy="58" r="4"/><circle cx="37" cy="78" r="4"/><circle cx="55" cy="80" r="4"/><circle cx="46" cy="94" r="4"/></g></svg>`,
+  shampoo: () => `<svg viewBox="0 0 100 100"><rect x="40" y="6" width="20" height="18" rx="4" fill="#fff" stroke="#d94f94" stroke-width="4"/><rect x="28" y="24" width="44" height="70" rx="14" fill="#ff8fc0" stroke="#d94f94" stroke-width="4"/><rect x="36" y="46" width="28" height="26" rx="7" fill="#fff"/><circle cx="50" cy="59" r="7" fill="#9ad3ff"/><g fill="#fff" stroke="#bfe3ff" stroke-width="2"><circle cx="80" cy="22" r="7"/><circle cx="88" cy="40" r="4"/></g></svg>`,
+  towel: () => `<svg viewBox="0 0 100 100"><rect x="10" y="24" width="80" height="56" rx="12" fill="#7fd1c7" stroke="#3aa79a" stroke-width="4"/><path d="M10 42h80M10 62h80" stroke="#fff" stroke-width="5"/><path d="M24 80v8M40 80v8M56 80v8M72 80v8" stroke="#3aa79a" stroke-width="4" stroke-linecap="round"/></svg>`,
+  dryer: () => `<svg viewBox="0 0 100 100"><path d="M52 60h18v30q0 6-6 6h-6q-6 0-6-6z" fill="#7a52d6"/><path d="M24 26h46a24 24 0 0 1 0 48H24z" fill="#b28cff" stroke="#7a52d6" stroke-width="4"/><rect x="4" y="34" width="24" height="32" rx="5" fill="#7a52d6"/><circle cx="70" cy="50" r="11" fill="#e6dcff"/><path d="M64 50h12M70 44v12" stroke="#b28cff" stroke-width="3"/></svg>`,
+  comb: () => `<svg viewBox="0 0 100 100"><rect x="8" y="26" width="84" height="20" rx="8" fill="#ff9ec7" stroke="#d94f94" stroke-width="3"/>${Array.from({length:13},(_,i) => `<rect x="${12+i*6.2}" y="44" width="3.6" height="30" rx="1.8" fill="#ff9ec7" stroke="#d94f94" stroke-width="1.2"/>`).join('')}</svg>`,
+  scissors: () => `<svg viewBox="0 0 100 100"><g class="bl1"><path d="M60 52L6 38l3-7 54 16z" fill="#e8eef4" stroke="#7a8898" stroke-width="3" stroke-linejoin="round"/><path d="M60 48l14-9" stroke="#ff6b9a" stroke-width="8" stroke-linecap="round"/><circle cx="82" cy="33" r="12" fill="none" stroke="#ff6b9a" stroke-width="7"/></g><g class="bl2"><g transform="matrix(1 0 0 -1 0 100)"><path d="M60 52L6 38l3-7 54 16z" fill="#e8eef4" stroke="#7a8898" stroke-width="3" stroke-linejoin="round"/><path d="M60 48l14-9" stroke="#ff6b9a" stroke-width="8" stroke-linecap="round"/><circle cx="82" cy="33" r="12" fill="none" stroke="#ff6b9a" stroke-width="7"/></g></g><circle cx="58" cy="50" r="4" fill="#7a8898"/></svg>`,
+  brush: c => `<svg viewBox="0 0 100 100"><path d="M90 10L54 46" stroke="#8a5a3a" stroke-width="13" stroke-linecap="round"/><path d="M44 42l14 14-6 6-14-14z" fill="#c9ced6" stroke="#8a98a8" stroke-width="3"/><path d="M38 48l14 14-14 18q-14 10-30 12 2-16 12-30z" fill="${c || '#ddd'}" stroke="${c ? shade(c,-.3) : '#aaa'}" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  flat: () => `<svg viewBox="0 0 100 100"><rect x="62" y="36" width="34" height="28" rx="10" fill="#b28cff" stroke="#7a52d6" stroke-width="3"/><rect x="6" y="30" width="62" height="16" rx="7" fill="#4a4a5a"/><rect x="6" y="54" width="62" height="16" rx="7" fill="#4a4a5a"/><rect x="10" y="45" width="56" height="10" fill="#ff9ec7"/><path d="M14 38h44M14 62h44" stroke="#8a8a9a" stroke-width="3" stroke-linecap="round"/></svg>`,
+  curl: () => `<svg viewBox="0 0 100 100"><rect x="66" y="38" width="30" height="24" rx="9" fill="#ff8fc0" stroke="#d94f94" stroke-width="3"/><rect x="8" y="40" width="62" height="20" rx="10" fill="#dfe3ea" stroke="#8a8a9a" stroke-width="3"/><path d="M14 36q6 32 12 0t12 0 12 0 12 0" stroke="#e8a94a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+  gel: () => `<svg viewBox="0 0 100 100"><path d="M28 34q4-26 20-12q8-18 24 2" fill="#bdf0ff" stroke="#3a9ad6" stroke-width="3"/><rect x="16" y="30" width="68" height="16" rx="6" fill="#3a9ad6"/><rect x="20" y="44" width="60" height="46" rx="12" fill="#7fd1ff" stroke="#3a9ad6" stroke-width="4"/><path d="M32 58h36" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`,
+  glitter: () => `<svg viewBox="0 0 100 100"><rect x="52" y="12" width="20" height="16" rx="3" fill="#fff" stroke="#e0a91c" stroke-width="3"/><rect x="44" y="26" width="36" height="66" rx="10" fill="#ffd84a" stroke="#e0a91c" stroke-width="4"/><path d="M54 48h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 14l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ff8fc0"/><path d="M30 50l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#9ad3ff"/><path d="M12 36l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#ffd84a"/></svg>`,
+};
+// var på verktygets bild som fingret är (i bildens 100x100-mått) och hur stor bilden är i världen
+const CUR = {
+  shower:{a:[46,150], w:110}, shampoo:{a:[50,118], w:90}, towel:{a:[50,50], w:110}, dryer:{a:[-34,50], w:110},
+  comb:{a:[50,60], w:110}, scissors:{a:[8,50], w:110}, brush:{a:[10,90], w:100}, flat:{a:[30,50], w:110},
+  curl:{a:[30,50], w:110}, gel:{a:[50,120], w:90}, glitter:{a:[-20,24], w:90},
+};
+const TOOLNAME = {shower:'Dusch', shampoo:'Schampo', towel:'Handduk', dryer:'Fön', comb:'Kam', scissors:'Sax', brush:'Pensel', flat:'Plattång', curl:'Locktång', gel:'Gelé', glitter:'Glitter'};
+
+/* ---------------- kunderna ---------------- */
+const GIRLS = ['Elsa','Maja','Saga','Wilma','Alice','Noor','Selma','Ella','Ines','Siri','Leia','Juni'];
+const BOYS = ['Liam','Hugo','Noah','Elias','Adam','Ali','Oscar','Sam','Theo','Omar','Arvid','Leon'];
+const SKIN = ['#fbd9bf','#f2c4a0','#e0aa7c','#c28356','#99603a','#6e4228'];
+const HAIRC = ['#3b2416','#1f1a17','#6e4223','#c89440','#e8c87a','#a8432a'];
+const CAPES = ['#8a5cf6','#ff6fae','#22c3c3','#3a7bff','#ff8a1f','#3fc25a'];
+
+function makeCustomer(n){
+  const R = rng(n*9973 + 7);
+  let kind;
+  if(n === 3 || (n > 3 && n % 7 === 3)) kind = 'kappy';
+  else if(n > 4 && n % 5 === 0) kind = (n/5) % 2 ? 'lion' : 'alpaca';
+  else if(n === 1) kind = 'girl';
+  else if(n === 2) kind = 'boy';
+  else kind = (n % 2 ? 'girl' : 'boy'), (R() < .25 && (kind = kind === 'girl' ? 'boy' : 'girl'));
+  const c = {n, kind, free: n >= 4 && n % 4 === 0};
+  if(kind === 'girl' || kind === 'boy'){
+    const g = kind === 'girl', r = R();
+    c.name = g ? GIRLS[(n*5 + 3) % GIRLS.length] : BOYS[(n*7 + 1) % BOYS.length];
+    c.skin = SKIN[Math.floor(R()*SKIN.length)];
+    c.hair = HAIRC[Math.floor(R()*HAIRC.length)];
+    c.len = g ? (r < .7 ? 'long' : r < .9 ? 'medium' : 'short') : (r < .65 ? 'short' : r < .93 ? 'medium' : 'long');
+    c.tex = R() < .35 ? .6 + R()*.3 : R()*.15;
+    c.fringe = R() < .45;
+    c.cape = CAPES[Math.floor(R()*CAPES.length)];
+    if(n === 1){ c.len = 'long'; c.tex = .05; c.fringe = true; c.hair = '#6e4223'; c.skin = SKIN[1]; c.cape = '#8a5cf6'; }
+    if(n === 2){ c.len = 'short'; c.tex = .1; c.fringe = false; c.hair = '#3b2416'; c.skin = SKIN[3]; c.cape = '#22c3c3'; }
+  } else if(kind === 'kappy'){ c.name = Kappy.name(); c.hair = '#7a4424'; c.tex = .25; c.len = 'tuft'; }
+  else if(kind === 'lion'){ c.name = 'Leo'; c.hair = '#e0892a'; c.tex = .3; c.len = 'mane'; c.cape = '#3fc25a'; }
+  else { c.name = 'Alva'; c.hair = '#f3e3c8'; c.tex = .9; c.len = 'wool'; c.cape = '#ff6fae'; }
+  c.wish = c.free ? null : makeWish(c, n, R);
+  return c;
+}
+function cutSpec(c, R){
+  if(c.len === 'long') return R() < .5 ? {type:'line', y:185} : {type:'line', y:125};
+  if(c.len === 'medium') return {type:'line', y:70};
+  return {type:'round', off: c.len === 'mane' ? 40 : c.len === 'short' ? 18 : 30};
+}
+function styleFor(c){ return c.len === 'short' ? 'spretigt' : c.tex >= .5 ? 'rakt' : 'lockigt'; }
+function makeWish(c, n, R){
+  const decoKeys = Object.keys(DECO);
+  if(n === 1) return {color:0, deco:'diadem'};
+  if(n === 2) return {cut:cutSpec(c, R), style:'spretigt'};
+  if(n === 3) return {color:7, deco:'bow'};
+  const pool = ['cut','color','style','deco'];
+  for(let i=pool.length-1;i>0;i--){ const j = Math.floor(R()*(i+1)); [pool[i],pool[j]] = [pool[j],pool[i]]; }
+  const k = n <= 7 ? 2 + (R() < .5 ? 1 : 0) : 3 + (R() < .4 ? 1 : 0);
+  const w = {};
+  pool.slice(0, k).forEach(p => {
+    if(p === 'cut') w.cut = cutSpec(c, R);
+    if(p === 'color') w.color = Math.floor(R()*DYES.length);
+    if(p === 'style') w.style = styleFor(c);
+    if(p === 'deco') w.deco = decoKeys[Math.floor(R()*decoKeys.length)];
+  });
+  return w;
+}
+function wishText(c){
+  const w = c.wish;
+  if(!w) return `Hej! Jag heter <b>${c.name}</b>. Du får bestämma! Gör mig jättefin.`;
+  const adj = [];
+  if(w.cut) adj.push('kortare');
+  if(w.color != null) adj.push(DYES[w.color].adj);
+  if(w.style) adj.push(w.style);
+  let t = '';
+  if(adj.length){
+    const a = adj.length === 1 ? adj[0] : adj.slice(0,-1).join(', ') + ' och ' + adj[adj.length-1];
+    t = `Jag vill ha ${a} ${c.len === 'mane' ? 'man' : c.len === 'wool' ? 'ull' : c.len === 'tuft' ? 'tofs' : 'hår'}`;
+    if(w.deco) t += ` med ${DECO[w.deco].wish.replace(' i håret','')}`;
+  } else t = `Jag vill ha ${DECO[w.deco].wish}`;
+  return `Hej! Jag heter <b>${c.name}</b>. ${t}!`;
+}
+function wishChips(c, res){
+  const w = c.wish;
+  if(!w) return `<span class="wc">${ICON.glitter()}Fritt fram!</span>`;
+  const out = [], cls = k => res ? (res[k] ? ' ok' : ' no') : '';
+  if(w.cut) out.push(`<span class="wc${cls('cut')}">${ICON.scissors()}Kortare</span>`);
+  if(w.color != null) out.push(`<span class="wc${cls('color')}"><i style="background:${DYES[w.color].hex}"></i>${DYES[w.color].name}</span>`);
+  if(w.style) out.push(`<span class="wc${cls('style')}">${styleIcon(w.style)}${STYLE[w.style]}</span>`);
+  if(w.deco) out.push(`<span class="wc${cls('deco')}">${w.deco === 'glitter' ? ICON.glitter() : accArt(w.deco, ACC_COLS[0]).svg}${DECO[w.deco].name}</span>`);
+  return out.join('');
+}
+function styleIcon(s){
+  const p = s === 'rakt' ? 'M30 10v80M50 10v80M70 10v80' : s === 'lockigt' ? 'M30 10q14 10 0 20t0 20 0 20 0 20M54 10q14 10 0 20t0 20 0 20 0 20M78 10q14 10 0 20t0 20 0 20 0 20' : 'M20 90L30 10M50 90V6M80 90L70 10';
+  return `<svg viewBox="0 0 100 100"><path d="${p}" stroke="#a8673a" stroke-width="10" fill="none" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------------- kunden ritas ---------------- */
+function faceSVG(c){
+  const sk = c.skin, sd = shade(sk, -.18), br = shade(c.hair, -.25);
+  return `<ellipse cx="0" cy="6" rx="97" ry="108" fill="${sk}"/>
+  <path d="M-58-22q16-10 32-2M26-24q16-8 32 2" stroke="${br}" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <g class="k-eyes"><ellipse cx="-40" cy="14" rx="11" ry="13" fill="#2b1a10"/><ellipse cx="40" cy="14" rx="11" ry="13" fill="#2b1a10"/><circle cx="-36" cy="9" r="4" fill="#fff"/><circle cx="44" cy="9" r="4" fill="#fff"/></g>
+  <g class="k-happy" stroke="#2b1a10" stroke-width="5.5" fill="none" stroke-linecap="round"><path d="M-52 17q12-14 24 0M28 17q12-14 24 0"/></g>
+  <g class="k-sad" stroke="#2b1a10" stroke-width="5.5" fill="none" stroke-linecap="round"><path d="M-52 10q12 12 24 0M28 10q12 12 24 0"/></g>
+  <path d="M-7 40q7 6 14 0" stroke="${sd}" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="-62" cy="46" rx="14" ry="9" fill="#ff7f86" opacity=".35"/><ellipse cx="62" cy="46" rx="14" ry="9" fill="#ff7f86" opacity=".35"/>
+  <g class="k-mouth"><path d="M-22 62q22 20 44 0" stroke="#7a3328" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>
+  <g class="k-open"><path d="M-24 60q24 34 48 0z" fill="#7a2626"/><path d="M-14 76q14 9 28 0" stroke="#ff8a8a" stroke-width="7" stroke-linecap="round"/></g>`;
+}
+function eyes(dx, y, r){
+  return `<g class="k-eyes"><ellipse cx="${-dx}" cy="${y}" rx="${r}" ry="${r*1.15}" fill="#2b1a10"/><ellipse cx="${dx}" cy="${y}" rx="${r}" ry="${r*1.15}" fill="#2b1a10"/><circle cx="${-dx+3}" cy="${y-4}" r="${r*.36}" fill="#fff"/><circle cx="${dx+3}" cy="${y-4}" r="${r*.36}" fill="#fff"/></g>
+  <g class="k-happy" stroke="#2b1a10" stroke-width="5" fill="none" stroke-linecap="round"><path d="M${-dx-r} ${y+3}q${r} -${r*1.2} ${r*2} 0M${dx-r} ${y+3}q${r} -${r*1.2} ${r*2} 0"/></g>
+  <g class="k-sad" stroke="#2b1a10" stroke-width="5" fill="none" stroke-linecap="round"><path d="M${-dx-r} ${y-3}q${r} ${r} ${r*2} 0M${dx-r} ${y-3}q${r} ${r} ${r*2} 0"/></g>`;
+}
+function capePath(col){
+  return `<path d="M-240 400L-232 262Q-222 200-130 182L-44 164L44 164L130 182Q222 200 232 262L240 400Z" fill="${col}"/>
+  <path d="M-150 196Q-200 230-206 400M150 196Q200 230 206 400" stroke="${shade(col,-.15)}" stroke-width="6" fill="none" opacity=".5"/>
+  <path d="M-62 170Q0 214 62 170" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>`;
+}
+function drawCustomer(){
+  const c = C, back = [], head = [];
+  back.push(`<circle cx="0" cy="-30" r="244" fill="#eef8ff" stroke="#f3c75a" stroke-width="14"/><circle cx="0" cy="-30" r="244" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/><path d="M-150-190q40-30 90-36" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".8"/>`);
+  if(c.kind === 'girl' || c.kind === 'boy'){
+    back.push(`<rect x="-36" y="70" width="72" height="110" rx="22" fill="${shade(c.skin,-.1)}"/>`);
+    back.push(capePath(c.cape));
+    back.push(`<circle cx="-99" cy="22" r="18" fill="${c.skin}"/><circle cx="99" cy="22" r="18" fill="${c.skin}"/><circle cx="-100" cy="22" r="8" fill="${shade(c.skin,-.15)}"/><circle cx="100" cy="22" r="8" fill="${shade(c.skin,-.15)}"/>`);
+    head.push(faceSVG(c));
+  } else if(c.kind === 'lion'){
+    back.push(`<rect x="-40" y="60" width="80" height="120" rx="24" fill="#e8a84a"/>` + capePath(c.cape));
+    head.push(`<circle cx="-64" cy="-60" r="24" fill="#e8a84a"/><circle cx="64" cy="-60" r="24" fill="#e8a84a"/><circle cx="-64" cy="-60" r="12" fill="#c9762a"/><circle cx="64" cy="-60" r="12" fill="#c9762a"/>
+      <circle cx="0" cy="4" r="84" fill="#f2b85a"/><ellipse cx="0" cy="50" rx="44" ry="30" fill="#ffe6bc"/>
+      <path d="M-14 30h28l-14 14z" fill="#6a3a1f" stroke="#6a3a1f" stroke-width="5" stroke-linejoin="round"/>
+      <g class="k-mouth"><path d="M0 44v8M-16 56q8 8 16-4q8 12 16 4" stroke="#6a3a1f" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g class="k-open"><path d="M0 44v6" stroke="#6a3a1f" stroke-width="4"/><ellipse cx="0" cy="62" rx="14" ry="11" fill="#7a2626"/></g>
+      <g fill="#c9762a"><circle cx="-24" cy="50" r="3"/><circle cx="-30" cy="60" r="3"/><circle cx="24" cy="50" r="3"/><circle cx="30" cy="60" r="3"/></g>
+      ${eyes(34, 0, 10)}<ellipse cx="-58" cy="34" rx="12" ry="8" fill="#ff7f86" opacity=".35"/><ellipse cx="58" cy="34" rx="12" ry="8" fill="#ff7f86" opacity=".35"/>`);
+  } else if(c.kind === 'alpaca'){
+    back.push(`<rect x="-46" y="40" width="92" height="170" rx="40" fill="#f3e3c8"/>` + capePath(c.cape));
+    head.push(`<ellipse cx="-50" cy="-96" rx="16" ry="34" fill="#f3e3c8" stroke="#d9c4a2" stroke-width="3" transform="rotate(-18 -50 -96)"/><ellipse cx="50" cy="-96" rx="16" ry="34" fill="#f3e3c8" stroke="#d9c4a2" stroke-width="3" transform="rotate(18 50 -96)"/>
+      <ellipse cx="-50" cy="-96" rx="7" ry="20" fill="#e7b7a0" transform="rotate(-18 -50 -96)"/><ellipse cx="50" cy="-96" rx="7" ry="20" fill="#e7b7a0" transform="rotate(18 50 -96)"/>
+      <ellipse cx="0" cy="0" rx="80" ry="100" fill="#f6ead8"/><ellipse cx="0" cy="58" rx="44" ry="34" fill="#fff8ee"/>
+      <path d="M-10 46q10 8 20 0M0 50v10" stroke="#6a4a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g class="k-mouth"><path d="M-14 68q14 10 28 0" stroke="#6a4a3a" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g class="k-open"><ellipse cx="0" cy="72" rx="12" ry="9" fill="#7a2626"/></g>
+      ${eyes(36, 4, 11)}<ellipse cx="-54" cy="36" rx="12" ry="8" fill="#ff7f86" opacity=".35"/><ellipse cx="54" cy="36" rx="12" ry="8" fill="#ff7f86" opacity=".35"/>`);
+  } else {
+    // Kappy i frisörstolen
+    head.push(Kappy.svg('', '').replace(/^<svg /, '<svg x="-210" y="-276.5" width="420" height="420" '));
+  }
+  $('bodyL').innerHTML = back.join('');
+  $('headL').innerHTML = `<g id="cust">${head.join('')}</g>`;
+}
+let fT = 0;
+function face(m, ms){
+  const g = $('cust'); if(!g) return;
+  g.classList.remove('happy','sad','open','chew');
+  if(m) m.split(' ').forEach(x => g.classList.add(x));
+  if(m && m.indexOf('open') >= 0) g.classList.add('chew');
+  clearTimeout(fT); if(m && ms) fT = setTimeout(() => face(null), ms);
+}
+
+/* ---------------- håret ---------------- */
+let C = null, HAIR = null;
+function buildHair(){
+  const c = C, R = rng(c.n*31 + 5);
+  const P = {
+    long:   {A:102, n:64, len:300, N:16, grav:.2,  lie:.55, lw:18, cap:true},
+    medium: {A:100, n:60, len:175, N:12, grav:.22, lie:.55, lw:18, cap:true},
+    short:  {A:97,  n:56, len:56,  N:7,  grav:.16, lie:.62, lw:17, cap:true},
+    tuft:   {A:40,  n:24, len:74,  N:8,  grav:.14, lie:.75, lw:13, front:true, rx:98, ry:112, rin:-8},
+    mane:   {A:180, n:76, len:84,  N:8,  grav:.03, lie:1,   lw:15, rx:92, ry:92},
+    wool:   {A:64,  n:40, len:78,  N:8,  grav:.08, lie:.8,  lw:19, front:true, rx:78, ry:100, rin:-10},
+  }[c.len];
+  const head = {rx:P.rx || 100, ry:P.ry || 112, cy:0};
+  HAIR = {P, head, strands:[], dirt:1, shine:0, glitter:[], temple:78*PI/180, capY:-78};
+  const A = P.A*PI/180, full = P.A >= 180;
+  for(let i=0;i<P.n;i++){
+    const th = full ? -PI + (i + .5)/P.n*TAU : -A + (P.n === 1 ? .5 : i/(P.n-1))*2*A + (R()-.5)*.03;
+    const rr = (P.rin || 2);
+    const x0 = (head.rx + rr)*Math.sin(th), y0 = head.cy - (head.ry + rr)*Math.cos(th);
+    const s = Math.abs(x0) < .5 ? (i % 2 ? 1 : -1) : Math.sign(x0);
+    const nrm = Math.atan2((y0 - head.cy)/(head.ry*head.ry), x0/(head.rx*head.rx));
+    const max = P.len*(.88 + R()*.24)*(full ? 1 : 1);
+    HAIR.strands.push(mkStrand(th, x0, y0, s, relA(nrm, s), max, P.N, R, false));
+  }
+  // lugg
+  if(c.fringe){
+    const nF = 16;
+    for(let i=0;i<nF;i++){
+      const t = .1 + i/(nF-1)*.8;
+      const [hx, hy] = hairline(t);
+      const max = 36 + R()*8;
+      const st = mkStrand(0, hx, hy + 4, t < .5 ? -1 : 1, (t - .5)*.7, max, 4, R, true);
+      HAIR.strands.push(st);
+    }
+  }
+  HAIR.strands.sort((a,b) => Math.abs(b.th) - Math.abs(a.th));
+}
+function mkStrand(th, x0, y0, s, r0, max, N, R, front){
+  const noise = []; let nv = 0; for(let i=0;i<N;i++){ nv = nv*.45 + (R()*2 - 1)*.8; noise.push(nv); }
+  const dye = []; for(let i=0;i<N;i++) dye.push({c:-1, a:0});
+  return {th, x0, y0, s, r0, max, len:max, N, segL:max/N, noise, dye, front, ph:R()*TAU, br:(R()-.5)*.16, w:.85 + R()*.3,
+    wet:0, foam:0, tangle:.38 + R()*.12, curl:C.tex*(.85 + R()*.3), spiky:0, blow:0, pts:[], cp:[]};
+}
+// hårfästet i pannan, t = 0 (vänster tinning) .. 1 (höger tinning)
+function hairline(t){
+  const H = HAIR.head, T = HAIR.temple;
+  const ax = -(H.rx+2)*Math.sin(T), ay = H.cy - (H.ry+2)*Math.cos(T), bx = -ax, by = ay, cx = 0, cy = HAIR.capY - 14;
+  const u = 1 - t;
+  return [u*u*ax + 2*u*t*cx + t*t*bx, u*u*ay + 2*u*t*cy + t*t*by];
+}
+function geo(st, time){
+  const H = HAIR.head, P = HAIR.P, p = st.pts; p.length = 0;
+  let x = st.x0, y = st.y0; p.push(x, y);
+  const wet = st.wet, vol = st.tangle*(1 - wet);
+  const g = P.grav*(1 + wet*1.3)*(1 - st.spiky*.92);
+  const tang = st.tangle*(1 - wet*.65)*(1 - st.spiky*.6);
+  const curl = st.curl*(1 - wet*.35)*(1 - st.spiky*.7);
+  let r = st.front ? st.r0 : st.r0*lerp(P.lie, 1, Math.max(st.spiky, vol*.3));
+  const shrink = 1 - .3*curl;
+  const mx = H.rx + 5 + 14*vol, my = H.ry + 5 + 14*vol;
+  let rem = st.len;
+  for(let i=0; i<st.N && rem > .5; i++){
+    const step = Math.min(st.segL, rem), d = step*shrink;
+    r -= r*(st.front ? .25 : g);
+    r += curl*1.3*Math.sin(i*1.35 + st.ph)*Math.min(1, (i+1)/2.5);
+    r += tang*st.noise[i]*(st.front ? .5 : 1);
+    if(st.blow > .01) r += Math.sin(time*.02 + st.ph*3 + i*.7)*.45*st.blow;
+    const px = x, py = y, a = PI/2 + r;
+    x += Math.cos(a)*d; y += Math.sin(a)*d;
+    if(!st.front){
+      const ex = x/mx, ey = (y - H.cy)/my, q = ex*ex + ey*ey;
+      if(q < 1){ const f = 1/Math.sqrt(q); x *= f; y = H.cy + (y - H.cy)*f; r = relA(Math.atan2(y - py, x - px), st.s); }
+    }
+    p.push(x, y); rem -= step;
+  }
+  // punkter på skalpen (för att kunna färga och tvätta där också)
+  st.cp.length = 0;
+  if(HAIR.P.cap && !st.front && Math.abs(st.th) < HAIR.temple + .1){
+    const [ax, ay] = capPart(st);
+    for(const f of [.25,.55,.8]) st.cp.push(lerp(ax, st.x0, f), lerp(ay, st.y0, f));
+  }
+}
+function capPart(st){ return [st.th*12 - 8, HAIR.capY - 34 + Math.abs(st.th)*6]; }
+function segColor(st, i, base){
+  const d = st.dye[Math.min(i, st.N-1)];
+  let col = base;
+  if(d.c >= 0) col = mixc(col, DYES[d.c].rgb, Math.min(1, d.a)*.9);
+  col = st.br > 0 ? mixc(col, [255,255,255], st.br) : mixc(col, [0,0,0], -st.br);
+  if(HAIR.dirt > 0) col = mixc(col, [150,140,124], HAIR.dirt*.42);
+  if(st.wet > 0) col = mixc(col, [24,16,12], st.wet*.32);
+  return col;
+}
+
+/* ---------------- ritning ---------------- */
+const cvB = $('hairB'), cvF = $('hairF'), ctxB = cvB.getContext('2d'), ctxF = cvF.getContext('2d');
+let G = null, need = true, guide = null;
+// mass = först en bred, lite mörkare "hårmassa", sedan tunnare slingor ovanpå
+function drawStrand(c, st, base, mass){
+  const p = st.pts, n = p.length/2 - 1; if(n < 1) return;
+  const W0 = HAIR.P.lw*st.w*(st.front ? .9 : 1), W = mass ? W0*1.75 : W0*.78;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const taper = .3 + .55*st.spiky;
+  if(!mass){
+    c.strokeStyle = 'rgba(40,20,10,.1)'; c.lineWidth = W + 2.5;
+    c.beginPath(); c.moveTo(p[0], p[1]); for(let j=2;j<p.length;j+=2) c.lineTo(p[j], p[j+1]); c.stroke();
+  }
+  for(let i=0;i<n;i++){
+    const col = segColor(st, i, base);
+    c.strokeStyle = rgbs(mass ? mixc(col, [30,18,10], .16) : col);
+    c.lineWidth = W*(1 - taper*Math.pow(i/n, 1.6));
+    c.beginPath(); c.moveTo(p[i*2], p[i*2+1]); c.lineTo(p[i*2+2], p[i*2+3]); c.stroke();
+  }
+  if(mass) return;
+  // glans
+  const sh = (.12 + .28*HAIR.shine + .25*st.wet)*(1 - HAIR.dirt*.8);
+  if(sh > .03){
+    c.strokeStyle = `rgba(255,255,255,${sh})`; c.lineWidth = W*.2;
+    c.save(); c.translate(-W*.18, -W*.08);
+    c.beginPath(); c.moveTo(p[0], p[1]); for(let j=2;j<p.length-2;j+=2) c.lineTo(p[j], p[j+1]); c.stroke();
+    c.restore();
+  }
+}
+function capPath(c){
+  const H = HAIR.head, T = HAIR.temple, rx = H.rx + 6, ry = H.ry + 6;
+  const [lx, ly] = hairline(0), [hx, hy] = hairline(1);
+  c.beginPath(); c.moveTo(hx, hy);
+  c.ellipse(0, H.cy, rx, ry, 0, T - PI/2, -T - PI/2, true);
+  c.lineTo(lx, ly);
+  c.quadraticCurveTo(0, HAIR.capY - 14 - 4, hx, hy);
+  c.closePath();
+}
+function setupCtx(c){ const d = G.dpr*G.s; c.setTransform(d, 0, 0, d, 260*d, 250*d); c.clearRect(-260, -250, 520, 650); }
+function render(time){
+  const base = hex2rgb(C.hair);
+  HAIR.strands.forEach(st => geo(st, time));
+  setupCtx(ctxB); setupCtx(ctxF);
+  const P = HAIR.P;
+  HAIR.strands.forEach(st => { if(!st.front && !P.front) drawStrand(ctxB, st, base, true); });
+  HAIR.strands.forEach(st => { if(!st.front && !P.front) drawStrand(ctxB, st, base); });
+  const c = ctxF;
+  if(P.cap){
+    c.save(); capPath(c);
+    const mid = HAIR.strands.filter(s => !s.front && Math.abs(s.th) < .3);
+    c.fillStyle = rgbs(segColor(mid[0] || HAIR.strands[0], 0, base)); c.fill(); c.clip();
+    c.lineCap = 'round';
+    HAIR.strands.forEach(st => {
+      if(!st.cp.length) return;
+      const [ax, ay] = capPart(st);
+      c.strokeStyle = rgbs(segColor(st, 0, base)); c.lineWidth = P.lw*1.25;
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(st.x0, st.y0); c.stroke();
+    });
+    const sh = (.1 + .25*HAIR.shine)*(1 - HAIR.dirt*.8);
+    c.strokeStyle = `rgba(255,255,255,${sh})`; c.lineWidth = 7;
+    c.beginPath(); c.ellipse(-10, HAIR.head.cy - 20, HAIR.head.rx*.72, HAIR.head.ry*.82, 0, -PI*.85, -PI*.45); c.stroke();
+    c.restore();
+  }
+  HAIR.strands.forEach(st => { if(st.front || P.front) drawStrand(c, st, base, true); });
+  HAIR.strands.forEach(st => { if(st.front || P.front) drawStrand(c, st, base); });
+  // lödder
+  HAIR.strands.forEach((st, k) => {
+    if(st.foam < .04) return;
+    const p = st.pts, all = [];
+    for(let j=2;j<p.length;j+=2) all.push(p[j], p[j+1]);
+    for(let j=0;j<st.cp.length;j+=2) all.push(st.cp[j], st.cp[j+1]);
+    for(let j=0;j<all.length;j+=2){
+      const h = Math.sin(k*12.9898 + j*78.233)*43758.5453, f = h - Math.floor(h);
+      const r = (6 + 10*st.foam)*(.6 + .7*f);
+      c.fillStyle = 'rgba(255,255,255,.93)'; c.strokeStyle = 'rgba(170,205,235,.8)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(all[j] + (f-.5)*8, all[j+1] + (f-.5)*6, r, 0, TAU); c.fill(); c.stroke();
+    }
+  });
+  // glitter
+  HAIR.glitter.forEach(g => star4(c, g.x, g.y, g.s, g.c));
+  // klipplinje
+  if(guide){
+    c.save(); c.setLineDash([10, 9]); c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.95)';
+    c.shadowColor = 'rgba(214,63,132,.9)'; c.shadowBlur = 0;
+    const H = HAIR.head;
+    c.beginPath();
+    if(guide.type === 'line'){ c.moveTo(-235, guide.y); c.lineTo(235, guide.y); }
+    else { const full = HAIR.P.A >= 180; c.ellipse(0, H.cy, H.rx + guide.off, H.ry + guide.off, 0, full ? 0 : PI/2 + .7, full ? TAU : PI/2 - .7 + TAU, false); }
+    c.strokeStyle = 'rgba(214,63,132,.85)'; c.lineWidth = 7; c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.stroke();
+    c.restore();
+  }
+  drawParts(c);
+}
+function star4(c, x, y, s, col){
+  c.fillStyle = col; c.beginPath();
+  c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s);
+  c.fill();
+}
+
+/* ---------------- partiklar ---------------- */
+const PARTS = [];
+function addPart(p){ PARTS.push(p); if(PARTS.length > 500) PARTS.shift(); }
+function drawParts(c){
+  for(let i=PARTS.length-1;i>=0;i--){
+    const p = PARTS[i];
+    p.life--;
+    if(p.life <= 0){ PARTS.splice(i,1); continue; }
+    const a = Math.min(1, p.life/(p.fade || 20));
+    if(p.t === 'drop'){
+      p.vy += .5; p.x += p.vx; p.y += p.vy;
+      c.fillStyle = `rgba(90,184,245,${.85*a})`; c.beginPath(); c.ellipse(p.x, p.y, 3.2, 5, 0, 0, TAU); c.fill();
+    } else if(p.t === 'bub'){
+      p.vy -= .04; p.x += p.vx + Math.sin(p.life*.2)*.4; p.y += p.vy;
+      c.strokeStyle = `rgba(170,210,240,${a})`; c.fillStyle = `rgba(255,255,255,${.5*a})`; c.lineWidth = 2;
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); c.stroke();
+    } else if(p.t === 'air'){
+      p.x += p.vx; p.y += p.vy;
+      c.strokeStyle = `rgba(255,255,255,${.8*a})`; c.lineWidth = 3; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx*3, p.y - p.vy*3); c.stroke();
+    } else if(p.t === 'mist'){
+      p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy *= .95;
+      c.fillStyle = p.c ? p.c : `rgba(255,255,255,${.6*a})`; c.globalAlpha = p.c ? a : 1;
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); c.globalAlpha = 1;
+    } else if(p.t === 'spark'){
+      p.x += p.vx; p.y += p.vy; p.vx *= .92; p.vy *= .92;
+      c.globalAlpha = a; star4(c, p.x, p.y, p.s, p.c); c.globalAlpha = 1;
+    } else if(p.t === 'piece'){
+      if(p.y < 385){ p.vy += .35; p.x += p.vx; p.y += p.vy; p.rot += p.vr; }
+      else { p.vy = 0; p.vr = 0; if(p.life > 60) p.life = 60; }
+      c.save(); c.globalAlpha = a; c.translate(p.x, p.y); c.rotate(p.rot); c.lineCap = 'round';
+      for(let j=0;j<p.cols.length;j++){
+        c.strokeStyle = p.cols[j]; c.lineWidth = p.lw;
+        c.beginPath(); c.moveTo(p.pts[j*2], p.pts[j*2+1]); c.lineTo(p.pts[j*2+2], p.pts[j*2+3]); c.stroke();
+      }
+      c.restore();
+    }
+  }
+}
+
+/* ---------------- mått ---------------- */
+const stage = $('stage'), scene = $('scene');
+function layout(){
+  const W = stage.clientWidth, H = stage.clientHeight, land = W/H > 1.05;
+  let pa, sa;
+  if(land){ const pw = clamp(W*.3, 200, 330); pa = {x:W - pw, y:0, w:pw, h:H}; sa = {x:0, y:0, w:W - pw, h:H}; }
+  else { const ph = clamp(H*.3, 150, 250); pa = {x:0, y:H - ph, w:W, h:ph}; sa = {x:0, y:0, w:W, h:H - ph}; }
+  const s = Math.min(sa.w/520, sa.h/650);
+  const sw = 520*s, sh = 650*s, sx = sa.x + (sa.w - sw)/2, sy = sa.y + (sa.h - sh)/2;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  G = {s, sx, sy, sw, sh, pa, sa, land, dpr};
+  Object.assign(scene.style, {left:sx+'px', top:sy+'px', width:sw+'px', height:sh+'px'});
+  [cvB, cvF].forEach(cv => { cv.width = Math.round(sw*dpr); cv.height = Math.round(sh*dpr); });
+  Object.assign($('tools').style, {left:pa.x+'px', top:pa.y+'px', width:pa.w+'px', height:pa.h+'px'});
+  const cb = $('cbub'); cb.style.left = (sa.x + 10)+'px'; cb.style.top = (sa.y + 10)+'px';
+  ACC.forEach(placeAcc);
+  need = true;
+}
+const WX = x => G.sx + (x + 260)*G.s, WY = y => G.sy + (y + 250)*G.s;
+const toW = (X, Y) => [(X - G.sx)/G.s - 260, (Y - G.sy)/G.s - 250];
+function stagePt(e){ const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+/* ---------------- ljud ---------------- */
+const T = (f,d,o) => Kappy.tone(f,d,o), N = (d,o) => Kappy.noise(d,o);
+let sndT = {};
+const every = (k, ms) => { const t = performance.now(); if(t - (sndT[k] || 0) < ms) return false; sndT[k] = t; return true; };
+const SND = {
+  pick: () => T(660,.08,{to:880,vol:.1}),
+  water: () => every('w',110) && N(.16,{freq:2600,filter:'highpass',vol:.05}),
+  foam: () => every('f',120) && (N(.1,{freq:700,vol:.05}), T(300 + Math.random()*200,.06,{to:500,vol:.04})),
+  towel: () => every('t',140) && N(.12,{freq:500,vol:.06}),
+  dryer: () => every('d',120) && (N(.16,{freq:1500,vol:.05}), T(170,.15,{type:'sawtooth',vol:.015})),
+  comb: () => every('c',70) && T(1500 + Math.random()*700,.05,{type:'triangle',vol:.07}),
+  snip: () => every('s',80) && (T(2600,.035,{type:'square',vol:.05}), N(.05,{freq:5000,filter:'highpass',vol:.05})),
+  paint: () => every('p',140) && N(.12,{freq:900,vol:.035}),
+  sizzle: () => every('z',130) && N(.14,{freq:4000,filter:'highpass',vol:.04}),
+  boing: () => every('b',160) && T(280,.18,{to:620,vol:.08,type:'triangle'}),
+  goo: () => every('g',150) && T(220,.1,{to:120,vol:.08}),
+  spray: () => every('y',120) && N(.15,{freq:6000,filter:'highpass',vol:.05}),
+  pop: () => { T(900,.06,{to:1400,vol:.12}); T(1800,.05,{vol:.06,delay:.05}); },
+  done: () => [880,1109,1319,1760].forEach((f,i)=>T(f,.28,{type:'triangle',vol:.1,delay:i*.07})),
+  nope: () => { T(300,.1,{type:'triangle',vol:.12}); T(230,.16,{type:'triangle',vol:.12,delay:.1}); },
+  win: () => [523,659,784,1047,784,1047,1319].forEach((f,i)=>T(f,i===6?.6:.18,{type:'triangle',vol:.18,delay:i*.11})),
+};
+
+/* ---------------- Kappy och kunden pratar ---------------- */
+let bT = 0, mT = 0, cT = 0;
+function say(t, ms){ const b = $('bubble'); b.textContent = t; b.classList.add('on'); clearTimeout(bT); bT = setTimeout(() => b.classList.remove('on'), ms || 3400); }
+function mood(m, ms){ const k = $('kappyBox'); k.classList.remove('happy','sad'); void k.offsetWidth; if(m) k.classList.add(m); clearTimeout(mT); if(m) mT = setTimeout(() => k.classList.remove(m), ms || 1100); }
+function csay(html, ms){ const b = $('cbub'); b.innerHTML = html; b.classList.add('on'); clearTimeout(cT); cT = setTimeout(() => b.classList.remove('on'), ms || 3800); }
+
+/* ---------------- verktygen gör saker med håret ---------------- */
+let step = null, sub = null, tool = null, dyeSel = -1, busy = false;
+function eachStrand(x, y, R, fn){
+  const R2 = R*R;
+  HAIR.strands.forEach(st => {
+    let hits = 0;
+    const p = st.pts;
+    for(let j=0;j<p.length;j+=2){ const dx = p[j]-x, dy = p[j+1]-y; if(dx*dx + dy*dy < R2) hits++; }
+    for(let j=0;j<st.cp.length;j+=2){ const dx = st.cp[j]-x, dy = st.cp[j+1]-y; if(dx*dx + dy*dy < R2) hits++; }
+    if(hits) fn(st, hits);
+  });
+}
+function eachPoint(x, y, R, fn){
+  const R2 = R*R;
+  HAIR.strands.forEach(st => {
+    const p = st.pts;
+    for(let j=0;j<p.length;j+=2){ const dx = p[j]-x, dy = p[j+1]-y; if(dx*dx + dy*dy < R2) fn(st, j/2, p[j], p[j+1]); }
+    for(let j=0;j<st.cp.length;j+=2){ const dx = st.cp[j]-x, dy = st.cp[j+1]-y; if(dx*dx + dy*dy < R2) fn(st, 0, st.cp[j], st.cp[j+1]); }
+  });
+}
+const avg = k => { let s = 0; HAIR.strands.forEach(st => s += st[k]); return s/HAIR.strands.length; };
+let lastW = null;
+function act(x, y, k, moved){
+  let any = false;
+  switch(tool){
+    case 'shower':
+      eachStrand(x, y, 62, st => { any = true; if(sub === 'rinse') st.foam = Math.max(0, st.foam - .2*k); else st.wet = Math.min(1, st.wet + .22*k); });
+      for(let i=0;i<3;i++) addPart({t:'drop', x:x + (Math.random()-.5)*50, y:y - 60 + Math.random()*20, vx:(Math.random()-.5)*1.2, vy:3 + Math.random()*3, life:26, fade:8});
+      SND.water(); break;
+    case 'shampoo':
+      eachStrand(x, y, 56, st => { any = true; st.foam = Math.min(1, st.foam + .16*k); });
+      if(any && moved && Math.random() < .5) addPart({t:'bub', x:x + (Math.random()-.5)*40, y, vx:(Math.random()-.5), vy:-.6, r:4 + Math.random()*8, life:60, fade:20});
+      if(any) SND.foam(); break;
+    case 'towel':
+      if(!moved) return;
+      eachStrand(x, y, 72, st => { any = true; st.wet = Math.max(.3, st.wet - .06*k); });
+      if(any){ SND.towel(); if(Math.random() < .6) addPart({t:'drop', x, y, vx:(Math.random()-.5)*8, vy:-3 - Math.random()*4, life:40, fade:10}); }
+      break;
+    case 'dryer':
+      eachStrand(x, y, 80, st => { any = true; st.wet = Math.max(0, st.wet - .05*k); st.tangle = Math.min(.6, st.tangle + .03*k*(1 - st.wet)); st.blow = 1; });
+      if(Math.random() < .7) addPart({t:'air', x:x + 70, y:y + (Math.random()-.5)*40, vx:-7, vy:(Math.random()-.5)*2, life:14, fade:6});
+      SND.dryer(); break;
+    case 'comb':
+      if(!moved) return;
+      eachStrand(x, y, 46, st => { any = true; const was = st.tangle; st.tangle = Math.max(0, st.tangle - .1*k); if(was > .06 && st.tangle <= .06){ SND.comb(); if(Math.random() < .4) addPart({t:'spark', x, y, vx:(Math.random()-.5)*4, vy:(Math.random()-.5)*4, s:7, c:'#fff', life:24}); } });
+      break;
+    case 'brush': {
+      if(dyeSel < 0) return;
+      eachPoint(x, y, 40, (st, j, px, py) => {
+        any = true;
+        const ci = dyeSel === 8 ? RAINBOW[clamp(Math.floor((py + 190)/52), 0, 7)] : dyeSel;
+        [j-1, j].forEach(i => { if(i < 0 || i >= st.N) return; const d = st.dye[i]; if(d.c !== ci){ d.c = ci; d.a = Math.min(d.a, .3)*.5; } d.a = Math.min(1, d.a + .3*k); });
+      });
+      if(any){ SND.paint(); if(Math.random() < .3) addPart({t:'mist', x:x + (Math.random()-.5)*30, y:y + (Math.random()-.5)*30, vx:0, vy:.5, r:4, c:dyeSel === 8 ? DYES[Math.floor(Math.random()*8)].hex : DYES[dyeSel].hex, life:20}); }
+      break; }
+    case 'flat':
+      if(!moved) return;
+      eachStrand(x, y, 42, st => { any = true; st.curl = Math.max(0, st.curl - .13*k); st.tangle = Math.max(0, st.tangle - .1*k); st.spiky = Math.max(0, st.spiky - .13*k); });
+      if(any){ HAIR.shine = Math.min(1, HAIR.shine + .02); SND.sizzle(); if(Math.random() < .4) addPart({t:'mist', x, y, vx:(Math.random()-.5)*1.5, vy:-1.5, r:8, life:26, fade:20}); }
+      break;
+    case 'curl':
+      eachStrand(x, y, 42, st => { any = true; st.curl = Math.min(1, st.curl + .12*k); st.spiky = Math.max(0, st.spiky - .1*k); });
+      if(any) SND.boing(); break;
+    case 'gel':
+      eachStrand(x, y, 50, st => { any = true; st.spiky = Math.min(1, st.spiky + .12*k); st.curl = Math.max(0, st.curl - .05*k); });
+      if(any){ HAIR.shine = Math.min(1, HAIR.shine + .015); SND.goo(); }
+      break;
+    case 'glitter': {
+      const pts = []; eachPoint(x, y, 55, (st, j, px, py) => pts.push([px, py]));
+      if(pts.length && Math.random() < .55*k + .2){
+        const p = pts[Math.floor(Math.random()*pts.length)];
+        if(HAIR.glitter.length < 160) HAIR.glitter.push({x:p[0] + (Math.random()-.5)*10, y:p[1] + (Math.random()-.5)*10, s:3 + Math.random()*5, c:['#fff','#ffe066','#ffb3d9','#b9f0ff'][Math.floor(Math.random()*4)]});
+        any = true;
+      }
+      for(let i=0;i<2;i++) addPart({t:'mist', x:x + 40, y:y - 10, vx:-3 - Math.random()*3, vy:(Math.random()-.5)*2.5, r:2 + Math.random()*2, c:['#ffe066','#ffb3d9','#b9f0ff'][i%3], life:24});
+      SND.spray(); break; }
+  }
+  if(any){ need = true; check(); }
+}
+function cut(x1, y1, x2, y2){
+  const base = hex2rgb(C.hair);
+  let n = 0;
+  HAIR.strands.forEach(st => {
+    const p = st.pts;
+    for(let j=0;j<p.length-2;j+=2){
+      const t = segX(p[j], p[j+1], p[j+2], p[j+3], x1, y1, x2, y2);
+      if(t < 0) continue;
+      const i = j/2, stepN = Math.min(st.segL, st.len - i*st.segL), nl = i*st.segL + t*stepN;
+      if(nl < 10 || st.len - nl < 4) break;
+      // det avklippta biten faller ner
+      const cx = lerp(p[j], p[j+2], t), cy = lerp(p[j+1], p[j+3], t);
+      const pts = [0, 0], cols = [];
+      for(let q=j+2;q<p.length;q+=2){ pts.push(p[q] - cx, p[q+1] - cy); cols.push(rgbs(segColor(st, q/2 - 1, base))); }
+      addPart({t:'piece', x:cx, y:cy, pts, cols, lw:HAIR.P.lw*st.w*.8, rot:0, vr:(Math.random()-.5)*.08, vx:(Math.random()-.5)*2, vy:-1 - Math.random()*1.5, life:400, fade:40});
+      st.len = nl; n++;
+      break;
+    }
+  });
+  if(n){ SND.snip(); $('cur').classList.add('snip'); setTimeout(() => $('cur').classList.remove('snip'), 90); need = true; check(); }
+}
+
+/* ---------------- är det som kunden vill? ---------------- */
+function cutOk(st, spec){
+  if(st.front) return true;
+  const p = st.pts, H = HAIR.head;
+  for(let j=2;j<p.length;j+=2){
+    if(spec.type === 'line'){ if(p[j+1] > spec.y + 14) return false; }
+    else { const ex = p[j]/(H.rx + spec.off + 12), ey = (p[j+1] - H.cy)/(H.ry + spec.off + 12); if(ex*ex + ey*ey > 1) return false; }
+  }
+  return true;
+}
+const cutFrac = spec => HAIR.strands.filter(st => cutOk(st, spec)).length/HAIR.strands.length;
+function colorFrac(ci){
+  let tot = 0, ok = 0;
+  HAIR.strands.forEach(st => { const n = Math.max(1, st.pts.length/2 - 1); for(let i=0;i<n;i++){ tot++; const d = st.dye[i]; if(d.c === ci && d.a >= .5) ok++; } });
+  return ok/tot;
+}
+function styleOk(s){ return s === 'rakt' ? avg('curl') < .2 && avg('spiky') < .3 : s === 'lockigt' ? avg('curl') > .7 : avg('spiky') > .65; }
+const OK = {
+  cut: () => cutRes != null ? cutRes : cutFrac(C.wish.cut) >= .9,
+  color: () => colorFrac(C.wish.color) >= .7,
+  style: () => styleOk(C.wish.style),
+  deco: () => C.wish.deco === 'glitter' ? HAIR.glitter.length >= 18 : ACC.some(a => a.kind === C.wish.deco),
+};
+
+/* ---------------- stegen ---------------- */
+const CHIP = {wash:'Tvätta', towel:'Torka', dry:'Föna', comb:'Kamma', cut:'Klippa', color:'Färga', style:'Stajla', deco:'Pynta'};
+let STEPS = [], si = 0, warned = {};
+function setSteps(){ $('steps').innerHTML = STEPS.map((s,i) => `<span class="${i === si ? 'on' : i < si ? 'ok' : ''}">${i+1} ${CHIP[s]}</span>`).join(''); }
+function setTask(t){ $('taskT').textContent = t; }
+function toolBtn(k, big, label){ return `<button class="tb${big ? ' big' : ''}${tool === k ? ' on' : ''}" data-t="${k}">${ICON[k](k === 'brush' && dyeSel >= 0 && dyeSel < 8 ? DYES[dyeSel].hex : null)}<span>${label || TOOLNAME[k]}</span></button>`; }
+function panel(html){ const p = $('tools'); p.innerHTML = html; p.classList.remove('hide'); }
+const KLAR = `<button class="klar" id="klarB">Klar!</button>`;
+function setTool(k){ tool = k; $('tools').querySelectorAll('.tb').forEach(b => b.classList.toggle('on', b.dataset.t === k)); const cur = $('cur'); cur.innerHTML = k ? ICON[k](k === 'brush' && dyeSel >= 0 ? (dyeSel === 8 ? '#ff6fae' : DYES[dyeSel].hex) : null) : ''; }
+
+const ENTER = {
+  wash(){ sub = 'wet'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Dra duschen över håret</div>`); setTask('Först tvättar vi! Blöt håret med duschen.'); },
+  towel(){ setTool('towel'); panel(toolBtn('towel', true) + `<div class="hint">Gnugga håret med handduken</div>`); setTask('Torka håret med handduken. Gnugga fram och tillbaka!'); },
+  dry(){ setTool('dryer'); panel(toolBtn('dryer', true) + `<div class="hint">Håll fönen mot håret</div>`); setTask('Föna håret torrt med fönen.'); },
+  comb(){ setTool('comb'); panel(toolBtn('comb', true) + `<div class="hint">Dra kammen genom håret</div>`); setTask('Oj, så tovigt! Kamma ut alla tovor.'); },
+  cut(){
+    setTool('scissors');
+    if(C.wish && C.wish.cut){ guide = C.wish.cut; setTask('Klipp bort håret som är utanför den prickiga linjen.'); panel(toolBtn('scissors', true) + KLAR); }
+    else { setTask('Klipp som du vill! Dra saxen över håret. Tryck på Klar när du är nöjd.'); panel(toolBtn('scissors', true) + KLAR); }
+    need = true;
+  },
+  color(){
+    setTool(null); dyeSel = -1;
+    const sw = DYES.map((d,i) => `<button class="sw" data-c="${i}" style="background:${d.hex}" aria-label="${d.name}"></button>`).join('') + (C.wish ? '' : `<button class="sw rb" data-c="8" aria-label="Regnbåge"></button>`);
+    panel(sw + KLAR);
+    setTask(C.wish && C.wish.color != null ? `Välj rätt färg och måla håret ${DYES[C.wish.color].adj}!` : 'Välj en färg och måla håret. Du kan blanda flera färger!');
+  },
+  style(){
+    setTool(null);
+    panel(toolBtn('flat') + toolBtn('curl') + toolBtn('gel') + KLAR);
+    setTask(C.wish && C.wish.style ? `Stajla håret så att det blir ${C.wish.style}. Välj rätt verktyg!` : 'Stajla håret som du vill: rakt, lockigt eller spretigt.');
+  },
+  deco(){
+    setTool(null);
+    const list = ['clip','bow','flower','star','diadem'];
+    panel(list.map((k,i) => `<button class="tb ab" data-a="${k}">${accArt(k, ACC_COLS[i % ACC_COLS.length]).svg}<span>${DECO[k].name}</span></button>`).join('') + toolBtn('glitter') + KLAR);
+    setTask('Pynta håret! Dra saker till håret, eller tryck på glitter och spraya.');
+  },
+};
+let cutRes = null;
+function nextStep(){
+  if(step === "cut" && C.wish && C.wish.cut) cutRes = cutFrac(C.wish.cut) >= .9;
+  si++; guide = null; need = true;
+  if(si >= STEPS.length){ finale(); return; }
+  step = STEPS[si]; busy = false; setSteps(); ENTER[step]();
+}
+function stepDone(msg){
+  if(busy) return; busy = true; stopStroke();
+  SND.done(); mood('happy'); if(msg) say(msg, 2200);
+  face('happy', 1200);
+  setTimeout(nextStep, 1100);
+}
+function check(){
+  if(busy) return;
+  if(step === 'wash'){
+    if(sub === 'wet' && avg('wet') > .85){
+      HAIR.strands.forEach(st => st.wet = 1); sub = 'soap'; setTool('shampoo');
+      panel(toolBtn('shampoo', true) + `<div class="hint">Gnugga in schampo i håret</div>`);
+      setTask('Gnugga in schampo så att det löddrar!'); say('Bra! Nu schampo.', 1800); SND.done(); face('happy');
+      stopStroke();
+    } else if(sub === 'soap' && avg('foam') > .78){
+      sub = 'rinse'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Skölj bort allt lödder</div>`);
+      setTask('Vilket lödder! Skölj bort allt med duschen.'); say('Nu sköljer vi!', 1800); SND.done();
+      stopStroke();
+    } else if(sub === 'rinse' && avg('foam') < .07){
+      HAIR.strands.forEach(st => st.foam = 0); HAIR.dirt = 0; HAIR.shine = .4; shineSweep();
+      stepDone('Rent och fint!');
+    }
+  } else if(step === 'towel'){
+    if(avg('wet') < .45) stepDone('Nu är det nästan torrt.');
+  } else if(step === 'dry'){
+    if(avg('wet') < .04){ HAIR.strands.forEach(st => { st.wet = 0; st.tangle = Math.max(st.tangle, .45 + Math.random()*.15); }); need = true; stepDone('Oj, vad fluffigt det blev!'); }
+  } else if(step === 'comb'){
+    if(avg('tangle') < .07){ HAIR.strands.forEach(st => st.tangle = 0); HAIR.shine = Math.max(HAIR.shine, .6); need = true; stepDone('Så slätt och fint!'); }
+  } else if(step === 'cut'){
+    if(C.wish && C.wish.cut && cutFrac(C.wish.cut) >= .97) stepDone('Snyggt klippt!');
+  } else if(step === 'color' || step === 'style'){
+    if(C.wish && C.wish[step] != null && OK[step]()) pulseKlar(true);
+  } else if(step === 'deco'){
+    if(C.wish && C.wish.deco && OK.deco()) pulseKlar(true);
+  }
+}
+function pulseKlar(on){ const b = $('klarB'); if(b) b.classList.toggle('pulse', on); }
+function klar(){
+  if(busy) return;
+  const w = C.wish;
+  if(w && w[step] != null && !OK[step]() && !warned[step]){
+    warned[step] = true; SND.nope(); face('sad', 1400); mood('sad');
+    const hint = {cut:'Det finns hår kvar utanför linjen.', color:`${C.name} ville ha ${DYES[w.color] ? DYES[w.color].adj : ''} hår.`, style:`${C.name} ville ha ${w.style} hår.`, deco:`${C.name} ville ha ${w.deco ? DECO[w.deco].wish : ''}.`}[step];
+    say('Vänta lite! ' + hint, 3200);
+    return;
+  }
+  stepDone(['Snyggt!','Fint!','Toppen!'][si % 3]);
+}
+
+/* ---------------- dra med fingret ---------------- */
+let stroke = null;
+function stopStroke(){ stroke = null; $('cur').classList.remove('on'); }
+function curPos(X, Y){
+  const c = CUR[tool]; if(!c) return;
+  const el = $('cur'), w = c.w*G.s;
+  el.style.width = w+'px'; el.style.height = w+'px';
+  el.style.transform = `translate(${X - c.a[0]/100*w}px,${Y - c.a[1]/100*w}px)`;
+}
+stage.addEventListener('pointerdown', e => {
+  if(e.target.closest('#tools') || e.target.closest('.acc')) return;
+  if(busy || !step || phase !== 'play') return;
+  e.preventDefault();
+  if(!tool){
+    say(step === 'color' ? 'Välj en färg först!' : step === 'deco' ? 'Dra en sak till håret, eller välj glitter!' : 'Välj ett verktyg först!', 2200);
+    SND.nope(); return;
+  }
+  if(tool === 'brush' && dyeSel < 0){ say('Välj en färg först!', 2000); return; }
+  try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+  const [X, Y] = stagePt(e), [x, y] = toW(X, Y);
+  stroke = {id:e.pointerId, X, Y, x, y};
+  $('cur').classList.add('on'); curPos(X, Y);
+  if(tool !== 'scissors') act(x, y, 1, false);
+});
+stage.addEventListener('pointermove', e => {
+  if(!stroke || e.pointerId !== stroke.id) return;
+  e.preventDefault();
+  const [X, Y] = stagePt(e), [x, y] = toW(X, Y);
+  curPos(X, Y);
+  const s0 = stroke;
+  if(tool === 'scissors') cut(s0.x, s0.y, x, y);
+  else {
+    const d = Math.hypot(x - s0.x, y - s0.y), n = Math.max(1, Math.ceil(d/14));
+    for(let i=1;i<=n && stroke;i++) act(lerp(s0.x, x, i/n), lerp(s0.y, y, i/n), Math.min(1, d/n/14 + .25), d > 1.5);
+  }
+  s0.X = X; s0.Y = Y; s0.x = x; s0.y = y;
+});
+const endStroke = e => { if(stroke && e.pointerId === stroke.id) stopStroke(); };
+stage.addEventListener('pointerup', endStroke); stage.addEventListener('pointercancel', endStroke);
+
+/* ---------------- verktygspanelen ---------------- */
+$('tools').addEventListener('click', e => {
+  if(busy) return;
+  const k = e.target.closest('#klarB'); if(k){ klar(); return; }
+  const sw = e.target.closest('.sw');
+  if(sw){
+    dyeSel = +sw.dataset.c; $('tools').querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b === sw)); setTool('brush'); SND.pick();
+    if(C.wish && C.wish.color != null && dyeSel !== C.wish.color){ face('sad', 1200); csay(`Hmm, jag ville ha <b>${DYES[C.wish.color].adj}</b> hår...`, 2600); }
+    return;
+  }
+  const tb = e.target.closest('.tb');
+  if(tb && tb.dataset.t){ setTool(tb.dataset.t); SND.pick(); }
+});
+
+/* ---------------- pynt ---------------- */
+const ACC = [];
+function placeAcc(a){
+  const art = accArt(a.kind, a.col), w = art.w*G.s, h = art.h*G.s;
+  a.el.style.width = w+'px'; a.el.style.height = h+'px';
+  a.el.style.transform = `translate(${WX(a.x) - w/2}px,${WY(a.y) - h/2}px) rotate(${a.rot || 0}deg)`;
+}
+function inHair(x, y){ const ex = x/230, ey = (y + 30)/240; return ex*ex + ey*ey < 1 && y < 230; }
+function newAcc(kind, col){
+  const el = document.createElement('div'); el.className = 'acc'; el.innerHTML = accArt(kind, col).svg;
+  $('accL').appendChild(el);
+  const a = {kind, col, x:0, y:0, rot:0, el};
+  el.addEventListener('pointerdown', e => { if(phase !== 'play' || step !== 'deco' || busy) return; dragAcc(e, a, false); });
+  return a;
+}
+function dragAcc(e, a, fresh){
+  e.preventDefault(); e.stopPropagation();
+  const el = a.el; try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  el.classList.add('drag'); SND.pick();
+  const mv = ev => { const [X, Y] = stagePt(ev), [x, y] = toW(X, Y - 30); a.x = x; a.y = y; placeAcc(a); };
+  mv(e);
+  const up = ev => {
+    el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    el.classList.remove('drag');
+    if(a.kind === 'diadem'){
+      const [X, Y] = stagePt(ev), [x, y] = toW(X, Y - 30);
+      if(inHair(x, y)){ ACC.filter(o => o !== a && o.kind === 'diadem').forEach(removeAcc); a.x = 0; a.y = HAIR.head.cy - HAIR.head.ry + 30; a.rot = 0; placeAcc(a); dropped(a); return; }
+    } else if(inHair(a.x, a.y)){ dropped(a); return; }
+    removeAcc(a);
+  };
+  el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+function dropped(a){
+  if(ACC.indexOf(a) < 0) ACC.push(a);
+  a.el.classList.remove('pop'); void a.el.offsetWidth; a.el.classList.add('pop');
+  SND.pop(); face('happy', 900);
+  for(let i=0;i<6;i++){ const an = i/6*TAU; addPart({t:'spark', x:a.x, y:a.y, vx:Math.cos(an)*4, vy:Math.sin(an)*4, s:6, c:'#ffe066', life:22}); }
+  if(C.wish && C.wish.deco && C.wish.deco !== 'glitter' && a.kind !== C.wish.deco && !ACC.some(o => o.kind === C.wish.deco) && !warned.decoTip){ warned.decoTip = true; csay(`Fint! Men jag önskade mig <b>${DECO[C.wish.deco].wish}</b>.`, 2800); }
+  need = true; check();
+}
+function removeAcc(a){ const i = ACC.indexOf(a); if(i >= 0) ACC.splice(i, 1); a.el.remove(); }
+$('tools').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.ab'); if(!b || busy || step !== 'deco') return;
+  const kind = b.dataset.a, i = ['clip','bow','flower','star','diadem'].indexOf(kind);
+  const col = ACC_COLS[(i + ACC.filter(o => o.kind === kind).length) % ACC_COLS.length];
+  const a = newAcc(kind, col);
+  a.rot = kind === 'clip' ? (Math.random() < .5 ? -25 : 25) : kind === 'diadem' ? 0 : (Math.random()-.5)*30;
+  const sx = e.clientX, sy = e.clientY, t0 = performance.now();
+  dragAcc(e, a, true);
+  // ett snabbt tryck lägger saken på ett fint ställe i håret
+  const up = ev => {
+    b.removeEventListener('pointerup', up);
+    if(performance.now() - t0 < 300 && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10){
+      const H = HAIR.head, ang = (Math.random() < .5 ? -1 : 1)*(.5 + Math.random()*.5);
+      if(kind === 'diadem'){ a.x = 0; a.y = H.cy - H.ry + 30; } else { a.x = Math.sin(ang)*(H.rx + 10); a.y = H.cy - Math.cos(ang)*(H.ry + 10); }
+      placeAcc(a); if(ACC.indexOf(a) < 0) dropped(a);
+    }
+  };
+  a.el.addEventListener('pointerup', up, {once:true});
+});
+
+/* ---------------- slutet ---------------- */
+let phase = 'start';
+function shineSweep(){ scene.classList.remove('shine'); void scene.offsetWidth; scene.classList.add('shine'); }
+function finale(){
+  phase = 'done'; tool = null; stopStroke(); $('tools').classList.add('hide'); setTask('');
+  ACC.forEach(a => a.el.classList.add('lock'));
+  const res = {}; let miss = 0;
+  if(C.wish) Object.keys(OK).forEach(k => { if(C.wish[k] != null){ res[k] = OK[k](); if(!res[k]) miss++; } });
+  const st = !C.wish ? 3 : miss === 0 ? 3 : miss === 1 ? 2 : 1;
+  HAIR.shine = Math.max(HAIR.shine, .7); need = true;
+  shineSweep(); face('happy open'); SND.win(); confetti();
+  csay(!C.wish ? 'Wow! Jag älskar det! Tack!' : miss === 0 ? 'Wow! Precis som jag ville ha det!' : 'Åh, så fint! Inte riktigt som jag önskade, men jag gillar det!', 3200);
+  mood('happy', 2000); say(miss === 0 ? 'Vi är riktigt bra frisörer!' : 'Bra jobbat!', 2600);
+  S.stars += st; const done = S.n; S.n++; save();
+  setSteps(); $('steps').querySelectorAll('span').forEach(s => s.className = 'ok');
+  setTimeout(() => {
+    $('winT').textContent = st === 3 ? (C.wish ? 'Perfekt frisyr!' : 'Så snyggt!') : 'Så fint!';
+    $('winS').innerHTML = [0,1,2].map(i => `<svg viewBox="0 0 24 24" style="animation-delay:${.15+i*.18}s"><use href="#${i < st ? 'star' : 'starOff'}"/></svg>`).join('');
+    $('winP').textContent = `${C.name} är ${st === 3 ? 'jättenöjd' : 'glad'}! ${C.wish ? 'Så här blev önskan:' : 'Du fick bestämma helt själv.'}`;
+    $('winList').innerHTML = C.wish ? wishChips(C, res) : '';
+    $('win').classList.remove('hide'); updateUI();
+  }, 2600);
+}
+let cRAF = 0;
+function confetti(){
+  const cv = $('conf'), r = Math.min(window.devicePixelRatio||1, 2), w = innerWidth, h = innerHeight;
+  cv.width = w*r; cv.height = h*r; const c = cv.getContext('2d'); c.setTransform(r,0,0,r,0,0);
+  const cols = ['#8a5cf6','#ffd84a','#ff6fae','#22c3c3','#fff','#ff8a1f'], P = [];
+  for(let i=0;i<140;i++) P.push({x:w/2+(Math.random()-.5)*w*.3, y:h*.45, vx:(Math.random()-.5)*14, vy:-Math.random()*16-6, s:5+Math.random()*6, c:cols[i%6], a:Math.random()*6, va:(Math.random()-.5)*.4});
+  const t0 = performance.now(); cancelAnimationFrame(cRAF);
+  (function stepC(t){
+    const age = t - t0; c.clearRect(0,0,w,h);
+    P.forEach(p => { p.vy += .42; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; c.save(); c.translate(p.x,p.y); c.rotate(p.a); c.globalAlpha = Math.max(0, 1-age/3200); c.fillStyle = p.c; c.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); c.restore(); });
+    if(age < 3200) cRAF = requestAnimationFrame(stepC); else c.clearRect(0,0,w,h);
+  })(t0);
+}
+
+/* ---------------- ny kund ---------------- */
+function startCustomer(){
+  C = makeCustomer(S.n);
+  ACC.slice().forEach(removeAcc); PARTS.length = 0; guide = null; warned = {}; dyeSel = -1;
+  buildHair(); drawCustomer();
+  cutRes = null;
+  STEPS = ['wash','towel','dry','comb'].concat(C.wish ? ['cut','color','style','deco'].filter(k => C.wish[k] != null) : ['cut','color','style','deco']);
+  si = -1; step = null; phase = 'play'; busy = true;
+  $('lvlN').textContent = S.n; $('lvlSub').textContent = C.wish ? 'Hårstudion' : 'Fritt fram!';
+  $('wishRow').innerHTML = `<b>Önskan:</b>` + wishChips(C);
+  $('tools').classList.add('hide'); setTask(''); $('steps').innerHTML = '';
+  scene.classList.add('away'); need = true;
+  setTimeout(() => { scene.classList.remove('away'); }, 50);
+  setTimeout(() => {
+    face('happy', 900); Kappy.squeak();
+    csay(wishText(C), 5200);
+    busy = false; nextStep();
+    setTimeout(() => { mood('happy'); say(C.kind === 'kappy' ? 'Oj, det är ju jag! Nu får du fixa min tofs.' : `Välkommen ${C.name}! Först tvättar vi håret.`, 3200); }, 900);
+  }, 700);
+  updateUI();
+}
+
+/* ---------------- loopen ---------------- */
+function loop(t){
+  requestAnimationFrame(loop);
+  if(!C || !G) return;
+  let blow = false;
+  HAIR.strands.forEach(st => { if(st.blow > .01){ st.blow *= .94; blow = true; } });
+  // verktyg som verkar även när man håller stilla
+  if(stroke && !busy && (tool === 'shower' || tool === 'dryer' || tool === 'glitter')) act(stroke.x, stroke.y, .35, false);
+  if(step === 'wash' && sub !== 'wet' && Math.random() < .25){ const st = HAIR.strands[Math.floor(Math.random()*HAIR.strands.length)]; const p = st.pts; if(p.length && st.wet > .5) addPart({t:'drop', x:p[p.length-2], y:p[p.length-1], vx:0, vy:1, life:30, fade:10}); }
+  if(!need && !blow && !PARTS.length) return;
+  need = false;
+  render(t);
+}
+
+/* ---------------- övrigt ---------------- */
+function updateUI(){
+  $('sc').textContent = S.stars;
+  $('sndOn').style.display = K.sound ? '' : 'none';
+  $('sndOff').style.display = K.sound ? 'none' : '';
+}
+$('kappyIn').innerHTML = Kappy.svg('kappy', '');
+$('kappyIn').addEventListener('pointerdown', e => {
+  e.preventDefault(); Kappy.squeak(); mood('happy', 900);
+  const tips = {wash:'Dra över håret tills det är klart!', towel:'Gnugga med handduken!', dry:'Håll fönen mot håret!', comb:'Dra kammen över alla tovor!', cut:'Dra saxen tvärs över håret.', color:'Välj färg och måla på håret.', style:'Plattången gör rakt, locktången gör lockar och gelé gör spretigt!', deco:'Dra pynt till håret!'};
+  say(step && tips[step] ? tips[step] : `Hej ${Kappy.player()}!`, 3000);
+});
+$('homeB').addEventListener('click', () => { location.href = 'index.html'; });
+$('sndB').addEventListener('click', () => { K.sound = !K.sound; Kappy.saveSettings(); updateUI(); if(K.sound){ Kappy.unlock(); SND.pick(); } });
+$('nextB').addEventListener('click', () => { $('win').classList.add('hide'); startCustomer(); });
+$('playB').addEventListener('click', () => { Kappy.unlock(); $('start').classList.add('hide'); startCustomer(); });
+// tryck på kunden så säger den sin önskan igen
+scene.addEventListener('pointerdown', () => { if(phase === 'play' && !tool && C) csay(wishText(C), 4000); });
+if(S.n > 1) $('playB').textContent = `Ta emot kund ${S.n}`;
+const TUFT = `<g><path d="M100 40q-14-30 6-38q6 16 10 34q0-30 22-34q-4 18-12 36q16-20 34-12q-14 8-24 18z" fill="#ff7ab8" stroke="#d94f94" stroke-width="3" stroke-linejoin="round"/><g transform="translate(150 34) rotate(20)"><path d="M0 0l-18-10v20zM0 0l18-10v20z" fill="#8a5cf6" stroke="#5b36b8" stroke-width="2" stroke-linejoin="round"/><circle r="5" fill="#b28cff"/></g></g>`;
+$('startPic').innerHTML = Kappy.svg('', TUFT);
+let rT = 0;
+const relayout = () => { clearTimeout(rT); rT = setTimeout(layout, 80); };
+addEventListener('resize', relayout);
+if(window.ResizeObserver) new ResizeObserver(relayout).observe(stage);
+layout();
+C = makeCustomer(S.n); buildHair(); drawCustomer();
+updateUI();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

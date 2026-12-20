@@ -17,11 +17,15 @@ ibland som en gåta. Det finns bara ett rätt svar. Med "Plocka bort" tar man bo
 lägg sedan nytt smink och nya verktyg i rätt fack. Varje sak har ett bestämt fack. I regel-lådorna ska
 läppstiften eller nagellacken ligga i en viss ordning. Till sist får man sminka Kappy.
 
+**Hårstudion** (`harstudio.html`): kunderna kommer till Kappys frisörsalong. Man tvättar, torkar, fönar
+och kammar håret, och sedan klipper, färgar, stajlar och pyntar man precis som kunden önskar.
+Ibland får man bestämma helt själv. Kunderna är killar och tjejer, ibland Kappys djurkompisar och ibland Kappy själv.
+
 ## Filer
 
 - `index.html`: menyn där man väljer spel och skriver in namn
 - `shared.js`: det som alla spel delar: Kappy-bilden, namnen och ljuden
-- `frukt.html`, `pizza.html`, `smink.html`: spelen
+- `frukt.html`, `pizza.html`, `smink.html`, `harstudio.html`: spelen
 
 Inga beroenden förutom typsnittet Fredoka från Google Fonts. Framstegen sparas i webbläsaren på enheten.
 

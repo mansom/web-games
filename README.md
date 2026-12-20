@@ -6,7 +6,7 @@ Inga byggsteg och inga beroenden: varje projekt är vanliga HTML- och JS-filer i
 
 | Mapp | Vad |
 |---|---|
-| [`kappy/`](kappy/) | **Kappys spelhörna**: Fruktpusslet, Pizzabageriet och Sminklådan, med kapybaran Kappy |
+| [`kappy/`](kappy/) | **Kappys spelhörna**: Fruktpusslet, Pizzabageriet, Sminklådan och Hårstudion, med kapybaran Kappy |
 
 `index.html` i roten är en startsida som länkar till projekten.
 

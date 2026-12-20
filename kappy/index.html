@@ -96,6 +96,14 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
     <circle cx="50" cy="55" r="12" fill="#4a6fe0" stroke="#2c48a8" stroke-width="2.5"/>
     <circle cx="50" cy="32" r="12" fill="#ec3b3b" stroke="#b81f26" stroke-width="2.5"/>
   </symbol>
+  <symbol id="icHar" viewBox="0 0 100 100">
+    <path d="M22 54q-4-40 28-42q32 2 28 42q2 20-6 34H28q-8-14-6-34z" fill="#ff6fae"/>
+    <ellipse cx="50" cy="56" rx="20" ry="23" fill="#fbd9bf"/>
+    <path d="M30 48q4-24 20-24q16 0 20 24q-10-10-20-10t-20 10z" fill="#ff6fae"/>
+    <circle cx="43" cy="56" r="3" fill="#2b1a10"/><circle cx="57" cy="56" r="3" fill="#2b1a10"/>
+    <path d="M44 66q6 5 12 0" stroke="#7a3328" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g transform="translate(68 14) rotate(35)"><rect x="-4" y="0" width="8" height="26" rx="3" fill="#c9ced6"/><circle cx="-6" cy="32" r="7" fill="none" stroke="#8a5cf6" stroke-width="4"/><circle cx="8" cy="32" r="7" fill="none" stroke="#8a5cf6" stroke-width="4"/></g>
+  </symbol>
   <symbol id="icSmink" viewBox="0 0 100 100">
     <rect x="8" y="22" width="84" height="64" rx="12" fill="#e85d9a"/>
     <rect x="14" y="28" width="72" height="52" rx="8" fill="#ffd3e6"/>
@@ -158,6 +166,7 @@ const GAMES = [
   {href:'frukt.html', icon:'icFrukt', name:'Fruktpusslet', text:'Sortera frukten i burkarna.', prog: () => { const d = read('kapy-fruktpussel-v1'); return d.level > 1 ? `Nivå ${d.level}` : 'Nytt!'; }},
   {href:'pizza.html', icon:'icPizza', name:'Pizzabageriet', text:'Baka precis den pizza Kappy vill ha.', prog: () => { const d = read('kappy-pizza-v1'); return d.level > 1 ? `Pizza ${d.level}` : 'Nytt!'; }},
   {href:'smink.html', icon:'icSmink', name:'Sminklådan', text:'Städa och sortera Kappys sminklåda.', prog: () => { const d = read('kappy-smink-v1'); return d.level > 1 ? `Låda ${d.level}` : 'Nytt!'; }},
+  {href:'harstudio.html', icon:'icHar', name:'Hårstudion', text:'Tvätta, klipp och fixa frisyrer.', prog: () => { const d = read('kappy-har-v1'); return d.n > 1 ? `Kund ${d.n}` : 'Nytt!'; }},
 ];
 $('games').innerHTML = GAMES.map(g => `<a class="game" href="${g.href}"><svg class="ic" viewBox="0 0 100 100"><use href="#${g.icon}"/></svg><div><b>${g.name}</b><span>${g.text}</span><i>${g.prog()}</i></div></a>`).join('');
 
