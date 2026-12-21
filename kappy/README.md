@@ -12,6 +12,7 @@ Nivåerna tar aldrig slut, från 3 upp till 8 sorters frukt, och alla nivåer g�
 **Pizzabageriet** (`pizza.html`): baka precis den pizza Kappy vill ha. Måla tomatsås och strö ost
 med fingret, lägg på pålägg (13 sorter) och grädda i ugnen. Ibland visas beställningen som bilder,
 ibland som en gåta. Det finns bara ett rätt svar. Med "Plocka bort" tar man bort pålägg man inte vill ha.
+Var fjärde pizza är "Dagens special", då väljer man själv vad som ska vara på.
 
 **Sminklådan** (`smink.html`): släng det gamla trasiga sminket, skrubba lådan ren med svampen och
 lägg sedan nytt smink och nya verktyg i rätt fack. Varje sak har ett bestämt fack. I regel-lådorna ska
