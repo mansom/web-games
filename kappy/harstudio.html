@@ -107,6 +107,7 @@ svg{display:block}
 .klar{height:62px;padding:0 28px;border-radius:20px;background:#3fbf6a;color:#fff;font-size:23px;font-weight:700;box-shadow:0 5px 0 #2a8a4a}
 .klar:active{transform:translateY(3px);box-shadow:0 2px 0 #2a8a4a}
 .klar.pulse{animation:kpulse 1s ease-in-out infinite}
+.klar.hide{display:none}
 @keyframes kpulse{50%{transform:scale(1.1)}}
 #cur{position:absolute;z-index:70;left:0;top:0;pointer-events:none;display:none;transform-origin:0 0}
 #cur.on{display:block}
@@ -861,13 +862,15 @@ function setTask(t){ $('taskT').textContent = t; }
 function toolBtn(k, big, label){ return `<button class="tb${big ? ' big' : ''}${tool === k ? ' on' : ''}" data-t="${k}">${ICON[k](k === 'brush' && dyeSel >= 0 && dyeSel < 8 ? DYES[dyeSel].hex : null)}<span>${label || TOOLNAME[k]}</span></button>`; }
 function panel(html){ const p = $('tools'); p.innerHTML = html; p.classList.remove('hide'); }
 const KLAR = `<button class="klar" id="klarB">Klar!</button>`;
+// i stegen som måste göras färdigt syns Klar först när det är klart
+const KLAR_H = `<button class="klar hide" id="klarB">Klar!</button>`;
 function setTool(k){ tool = k; $('tools').querySelectorAll('.tb').forEach(b => b.classList.toggle('on', b.dataset.t === k)); const cur = $('cur'); cur.innerHTML = k ? ICON[k](k === 'brush' && dyeSel >= 0 ? (dyeSel === 8 ? '#ff6fae' : DYES[dyeSel].hex) : null) : ''; }
 
 const ENTER = {
-  wash(){ sub = 'wet'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Dra duschen över håret</div>`); setTask('Först tvättar vi! Blöt håret med duschen.'); },
-  towel(){ setTool('towel'); panel(toolBtn('towel', true) + `<div class="hint">Gnugga håret med handduken</div>`); setTask('Torka håret med handduken. Gnugga fram och tillbaka!'); },
-  dry(){ setTool('dryer'); panel(toolBtn('dryer', true) + `<div class="hint">Håll fönen mot håret</div>`); setTask('Föna håret torrt med fönen.'); },
-  comb(){ setTool('comb'); panel(toolBtn('comb', true) + `<div class="hint">Dra kammen genom håret</div>`); setTask('Oj, så tovigt! Kamma ut alla tovor.'); },
+  wash(){ sub = 'wet'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Dra duschen över håret</div>` + KLAR_H); setTask('Först tvättar vi! Blöt håret med duschen.'); },
+  towel(){ setTool('towel'); panel(toolBtn('towel', true) + `<div class="hint">Gnugga håret med handduken</div>` + KLAR_H); setTask('Torka håret med handduken. Gnugga fram och tillbaka!'); },
+  dry(){ setTool('dryer'); panel(toolBtn('dryer', true) + `<div class="hint">Håll fönen mot håret</div>` + KLAR_H); setTask('Föna håret torrt med fönen.'); },
+  comb(){ setTool('comb'); panel(toolBtn('comb', true) + `<div class="hint">Dra kammen genom håret</div>` + KLAR_H); setTask('Oj, så tovigt! Kamma ut alla tovor.'); },
   cut(){
     setTool('scissors');
     if(C.wish && C.wish.cut){ guide = C.wish.cut; setTask('Klipp bort håret som är utanför den prickiga linjen.'); panel(toolBtn('scissors', true) + KLAR); }
@@ -895,7 +898,7 @@ const ENTER = {
 let cutRes = null;
 function nextStep(){
   if(step === "cut" && C.wish && C.wish.cut) cutRes = cutFrac(C.wish.cut) >= .9;
-  si++; guide = null; need = true;
+  si++; guide = null; need = true; readyNow = false; pendingSub = null;
   if(si >= STEPS.length){ finale(); return; }
   step = STEPS[si]; busy = false; setSteps(); ENTER[step]();
 }
@@ -905,30 +908,45 @@ function stepDone(msg){
   face('happy', 1200);
   setTimeout(nextStep, 1100);
 }
+let readyNow = false, pendingSub = null;
+// steget är klart: Klar-knappen lyser, men man får fortsätta så länge man vill
+function ready(msg, fin){
+  if(readyNow) return;
+  readyNow = true; if(fin) fin();
+  const b = $('klarB'); if(b){ b.classList.remove('hide'); b.classList.add('pulse'); }
+  SND.done(); mood('happy'); face('happy', 1000);
+  say(msg + ' Tryck på Klar när du är nöjd!', 3600);
+}
+// tvätten byter verktyg först när man lyfter fingret
+function nextSub(){
+  const k = pendingSub; pendingSub = null;
+  if(k === 'soap'){
+    HAIR.strands.forEach(st => st.wet = 1); sub = 'soap'; setTool('shampoo');
+    panel(toolBtn('shampoo', true) + `<div class="hint">Gnugga in schampo i håret</div>` + KLAR_H);
+    setTask('Gnugga in schampo så att det löddrar!'); say('Bra! Nu schampo.', 1800); SND.done(); face('happy');
+  } else if(k === 'rinse'){
+    sub = 'rinse'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Skölj bort allt lödder</div>` + KLAR_H);
+    setTask('Vilket lödder! Skölj bort allt med duschen.'); say('Nu sköljer vi!', 1800); SND.done();
+  }
+  need = true;
+}
 function check(){
   if(busy) return;
   if(step === 'wash'){
-    if(sub === 'wet' && avg('wet') > .85){
-      HAIR.strands.forEach(st => st.wet = 1); sub = 'soap'; setTool('shampoo');
-      panel(toolBtn('shampoo', true) + `<div class="hint">Gnugga in schampo i håret</div>`);
-      setTask('Gnugga in schampo så att det löddrar!'); say('Bra! Nu schampo.', 1800); SND.done(); face('happy');
-      stopStroke();
-    } else if(sub === 'soap' && avg('foam') > .78){
-      sub = 'rinse'; setTool('shower'); panel(toolBtn('shower', true) + `<div class="hint">Skölj bort allt lödder</div>`);
-      setTask('Vilket lödder! Skölj bort allt med duschen.'); say('Nu sköljer vi!', 1800); SND.done();
-      stopStroke();
-    } else if(sub === 'rinse' && avg('foam') < .07){
-      HAIR.strands.forEach(st => st.foam = 0); HAIR.dirt = 0; HAIR.shine = .4; shineSweep();
-      stepDone('Rent och fint!');
+    if(sub === 'wet' && avg('wet') > .85 && !pendingSub){ pendingSub = 'soap'; if(!stroke) nextSub(); }
+    else if(sub === 'soap' && avg('foam') > .78 && !pendingSub){ pendingSub = 'rinse'; if(!stroke) nextSub(); }
+    else if(sub === 'rinse' && avg('foam') < .07 && !readyNow){
+      HAIR.strands.forEach(st => st.foam = 0); HAIR.dirt = 0; HAIR.shine = .4; shineSweep(); need = true;
+      ready('Rent och fint!');
     }
   } else if(step === 'towel'){
-    if(avg('wet') < .45) stepDone('Nu är det nästan torrt.');
+    if(avg('wet') < .45) ready('Nu är det nästan torrt.');
   } else if(step === 'dry'){
-    if(avg('wet') < .04){ HAIR.strands.forEach(st => { st.wet = 0; st.tangle = Math.max(st.tangle, .45 + Math.random()*.15); }); need = true; stepDone('Oj, vad fluffigt det blev!'); }
+    if(avg('wet') < .04 && !readyNow){ HAIR.strands.forEach(st => { st.wet = 0; st.tangle = Math.max(st.tangle, .45 + Math.random()*.15); }); need = true; ready('Oj, vad fluffigt det blev!'); }
   } else if(step === 'comb'){
-    if(avg('tangle') < .07){ HAIR.strands.forEach(st => st.tangle = 0); HAIR.shine = Math.max(HAIR.shine, .6); need = true; stepDone('Så slätt och fint!'); }
+    if(avg('tangle') < .07) ready('Så slätt och fint!', () => { HAIR.strands.forEach(st => st.tangle = 0); HAIR.shine = Math.max(HAIR.shine, .6); need = true; });
   } else if(step === 'cut'){
-    if(C.wish && C.wish.cut && cutFrac(C.wish.cut) >= .97) stepDone('Snyggt klippt!');
+    if(C.wish && C.wish.cut && cutFrac(C.wish.cut) >= .97 && !readyNow){ readyNow = true; pulseKlar(true); say('Snyggt klippt! Du kan klippa mer om du vill göra det jämnare. Tryck på Klar när du är nöjd.', 4200); SND.done(); face('happy', 1000); }
   } else if(step === 'color' || step === 'style'){
     if(C.wish && C.wish[step] != null && OK[step]()) pulseKlar(true);
   } else if(step === 'deco'){
@@ -938,6 +956,11 @@ function check(){
 function pulseKlar(on){ const b = $('klarB'); if(b) b.classList.toggle('pulse', on); }
 function klar(){
   if(busy) return;
+  if(['wash','towel','dry','comb'].indexOf(step) >= 0){
+    if(!readyNow){ say('Inte riktigt klart än!', 2000); return; }
+    stepDone(['Snyggt!','Fint!','Toppen!'][si % 3]);
+    return;
+  }
   const w = C.wish;
   if(w && w[step] != null && !OK[step]() && !warned[step]){
     warned[step] = true; SND.nope(); face('sad', 1400); mood('sad');
@@ -985,7 +1008,7 @@ stage.addEventListener('pointermove', e => {
   }
   s0.X = X; s0.Y = Y; s0.x = x; s0.y = y;
 });
-const endStroke = e => { if(stroke && e.pointerId === stroke.id) stopStroke(); };
+const endStroke = e => { if(stroke && e.pointerId === stroke.id){ stopStroke(); if(pendingSub) nextSub(); } };
 stage.addEventListener('pointerup', endStroke); stage.addEventListener('pointercancel', endStroke);
 
 /* ---------------- verktygspanelen ---------------- */

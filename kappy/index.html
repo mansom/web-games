@@ -35,7 +35,9 @@ header{grid-area:head;display:flex;align-items:center;gap:12px}
 h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a;font-weight:700}
 .ib{height:48px;border-radius:16px;background:#fff8;display:flex;align-items:center;gap:6px;padding:0 14px;font-weight:600;box-shadow:0 2px 0 #0001}
 .ib svg{width:24px;height:24px}
-#games{grid-area:games;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;align-content:center;padding:14px 0;overflow:auto}
+#games{grid-area:games;display:flex;flex-direction:column;padding:14px 0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+/* margin:auto centrerar listan men låter den ändå scrollas hela vägen när den inte får plats */
+#gamesIn{margin:auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;padding-bottom:8px}
 .game{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:16px 20px;box-shadow:0 8px 0 #e9a77a;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s;min-height:132px}
 .game:active{transform:translateY(5px);box-shadow:0 3px 0 #e9a77a}
 .game .ic{width:100px;height:100px;flex:none}
@@ -66,7 +68,8 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
 
 @media (min-aspect-ratio:5/4){
   #app{grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "scene games";padding-bottom:calc(var(--safe-b) + 14px)}
-  #games{grid-template-columns:minmax(0,1fr);padding:14px 0 0 20px}
+  #games{padding:14px 0 0 20px}
+  #gamesIn{grid-template-columns:minmax(0,1fr)}
   #scene{margin:14px 0 calc(-14px - var(--safe-b)) calc(-16px - var(--safe-l));border-radius:0 28px 0 0}
   #capyWrap{height:auto;width:92%;max-height:70%}
   #bubble{left:8%;right:8%;max-width:none;top:5%;transform-origin:50% 100%}
@@ -83,6 +86,7 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
 .big{display:block;width:100%;margin-top:20px;height:64px;border-radius:22px;background:var(--accent);color:#fff;font-size:24px;font-weight:700;box-shadow:0 6px 0 #c94f17}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #c94f17}
 .pic{width:min(180px,50%);margin:0 auto;aspect-ratio:1}
+@media (max-width:600px){#app{grid-template-rows:auto minmax(0,1fr) minmax(170px,30%)}#gamesIn{gap:14px}.game{min-height:104px;padding:12px 16px;border-radius:24px;box-shadow:0 6px 0 #e9a77a}.game .ic{width:72px;height:72px}.game b{font-size:22px}.game span{font-size:15px}}
 @media (prefers-reduced-motion:reduce){#capyBob,.steam,#poolFront::before{animation:none!important}}
 </style>
 <script src="shared.js"></script>
@@ -126,7 +130,7 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
     <h1>Kappys spelhörna</h1>
     <button class="ib" id="nameB" aria-label="Byt namn"><svg viewBox="0 0 24 24" fill="none" stroke="#4a2a17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span id="who">Namn</span></button>
   </header>
-  <main id="games"></main>
+  <main id="games"><div id="gamesIn"></div></main>
   <section id="scene">
     <div id="sun"></div>
     <svg id="hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
@@ -168,7 +172,7 @@ const GAMES = [
   {href:'smink.html', icon:'icSmink', name:'Sminklådan', text:'Städa och sortera Kappys sminklåda.', prog: () => { const d = read('kappy-smink-v1'); return d.level > 1 ? `Låda ${d.level}` : 'Nytt!'; }},
   {href:'harstudio.html', icon:'icHar', name:'Hårstudion', text:'Tvätta, klipp och fixa frisyrer.', prog: () => { const d = read('kappy-har-v1'); return d.n > 1 ? `Kund ${d.n}` : 'Nytt!'; }},
 ];
-$('games').innerHTML = GAMES.map(g => `<a class="game" href="${g.href}"><svg class="ic" viewBox="0 0 100 100"><use href="#${g.icon}"/></svg><div><b>${g.name}</b><span>${g.text}</span><i>${g.prog()}</i></div></a>`).join('');
+$('gamesIn').innerHTML = GAMES.map(g => `<a class="game" href="${g.href}"><svg class="ic" viewBox="0 0 100 100"><use href="#${g.icon}"/></svg><div><b>${g.name}</b><span>${g.text}</span><i>${g.prog()}</i></div></a>`).join('');
 
 $('capyBob').innerHTML = Kappy.svg('capy');
 $('namePic').innerHTML = Kappy.svg('');
