@@ -3,8 +3,13 @@
 Ett musikspel. Färgade regndroppar faller i takt med musiken, och man trycker när de landar i hinken,
 stöveln, vattenkannan eller koppen. Ju fler man fångar, desto finare blir vädret. Man kan inte förlora.
 
-Tre svårighetsgrader: Duggregn (tre banor, bara på slagen), Regn och Ösregn (fyra banor, tätare droppar).
-På dator spelar man med D, F, J och K eller piltangenterna.
+**Spela melodin** är som ett piano. Sex glasburkar har varsin ton, låga till vänster och höga till höger.
+Kompet spelar av sig själv, men melodin hörs när man trycker. Långa toner håller man kvar.
+
+**Spela med i musiken** är inspelade låtar och egna ljudfiler. Där räknar spelet ut banan genom att lyssna på låten.
+
+Tre svårighetsgrader: Duggregn (lugnast, färre droppar), Regn och Ösregn (tätast, ibland två droppar samtidigt).
+På dator spelar man med S, D, F, J, K och L i pianolåtarna, och med D, F, J och K i de andra.
 
 ## Filer
 

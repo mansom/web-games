@@ -108,15 +108,23 @@
     return {t:b + Math.max(-.5, Math.min(.5, d)), v:m, i:b};
   }
 
-  /* Hur ljust eller mörkt ett anslag låter: bestämmer vilken bana droppen hamnar i */
-  function ljushet(A, i){
-    let s = 0, w = 0, lag = 0, hog = 0;
-    for(let b = 0; b < BAND; b++){
-      let v = 0; for(let t = Math.max(0, i - 1); t <= Math.min(A.T - 1, i + 2); t++) v += A.F[t * BAND + b];
-      const f = A.mitt[b];
-      if(f < 200) lag += v; else if(f > 3500) hog += v; else { v *= v; s += v * Math.log2(f); w += v; }
-    }
-    return w > .02 ? s / w : (lag > hog ? 7 : 12);
+  /* Vilken ton spelas? Jämför ljudet strax före och strax efter anslaget, och letar efter
+     den ton vars grundton och övertoner blev starkast. Bestämmer vilken bana droppen hamnar i. */
+  function tonletare(x, sr){
+    const M = 4096, fft = skapaFFT(M), fore = new Float32Array(M / 2), efter = new Float32Array(M / 2), LAG = 55, HOG = 91;
+    const styrka = (m, f) => { const p = f * M / sr, i = Math.floor(p); return i + 1 < M / 2 ? Math.max(m[i], m[i + 1], m[i - 1] * .7) : 0; };
+    return function(t){ // t i sekunder
+      const i = Math.round(t * sr);
+      fft(x, i - M + 200, fore); fft(x, i + 100, efter);
+      for(let k = 0; k < M / 2; k++) efter[k] = Math.sqrt(Math.max(0, efter[k] - .8 * fore[k]));
+      let bast = 0, ton = 0, sum = 0;
+      for(let n = LAG; n <= HOG; n++){
+        const f = 440 * Math.pow(2, (n - 69) / 12), g = styrka(efter, f);
+        const v = g + .5 * Math.min(g, styrka(efter, 2 * f)) + .3 * Math.min(g, styrka(efter, 3 * f)) - .3 * styrka(efter, f / 2);
+        sum += Math.max(0, v); if(v > bast){ bast = v; ton = n; }
+      }
+      return {ton, saker:sum ? bast * (HOG - LAG + 1) / sum : 0};
+    };
   }
 
   const JUST = 0; // hur mycket mätningen brukar ligga fel, i bitar (HOP)
@@ -148,7 +156,7 @@
       if(Math.abs(fel) > .045) return;
       const u = ((g % del) + del) % del;
       const nod = {ruta:g, niva:u === 0 ? 0 : (triol || u === 2 ? 1 : 2), v:o.v, i:o.i,
-        t:((Math.abs(fel) < .028 ? o.f - fel * fps : o.f) - JUST) / fps, ljus:ljushet(A, o.i)};
+        t:((Math.abs(fel) < .028 ? o.f - fel * fps : o.f) - JUST) / fps, ton:0, saker:0};
       const f = bra[bra.length - 1];
       if(f && f.ruta === g){ if(nod.v > f.v) bra[bra.length - 1] = nod; } else if(nod.t > .05) bra.push(nod);
     });
@@ -157,42 +165,53 @@
     bra.forEach(o => { if(o.niva === 0){ let bas = 0; for(let b = 0; b < BAND; b++) if(A.mitt[b] < 160) bas += A.F[o.i * BAND + b]; ettor[(o.ruta / del) % 4] += o.v * .3 + bas; } });
     const etta = ettor.indexOf(Math.max(...ettor));
     bra.forEach(o => { o.taktslag = o.niva === 0 ? ((o.ruta / del - etta) % 4 + 4) % 4 : -1; o.takt = Math.floor((o.ruta / del - etta) / 4); });
+    const leta = tonletare(m.x, m.sr);
+    for(let i = 0; i < bra.length; i++){ Object.assign(bra[i], leta(bra[i].t)); if(i % 40 === 39) await andas(); }
     return {ok:bra.length > 12, bpm, triol, slag:slag.map(s => (s - JUST) / fps), anslag:bra};
   }
 
   /* Svårighetsgrader: hur många banor, hur tätt, och hur många droppar per sekund */
   const GRADER = {
-    dugg:{banor:3, gap:.5, vikt:[1, 0, 0], persek:1.8},
+    dugg:{banor:3, gap:.44, vikt:[1, .55, 0], persek:1.5},
     regn:{banor:4, gap:.27, vikt:[1, .6, 0], persek:2.2},
     os:{banor:4, gap:.15, vikt:[1, .85, .6], persek:3.7, dubbel:true}
   };
   function gorBana(an, grad){
     const G = GRADER[grad], valda = [], P = 60 / an.bpm, takter = {};
-    const varannan = grad === 'dugg' && P < G.gap; // snabba låtar: bara vartannat slag på lättaste
     an.anslag.forEach(o => {
       const p = G.vikt[o.niva] * o.v * (o.taktslag === 0 ? 1.3 : o.taktslag === 2 ? 1.1 : 1);
-      if(p < .35 || (varannan && o.taktslag % 2)) return;
+      if(p < .35) return;
       (takter[o.takt] = takter[o.takt] || []).push({o, p});
     });
     Object.keys(takter).forEach(k => {
-      const min = varannan ? P * 1.5 : Math.min(G.gap, grad === 'dugg' ? P * .9 : 9), tagna = [], max = Math.max(2, Math.round(G.persek * P * 4));
-      takter[k].sort((a, b) => (a.o.niva - b.o.niva) * .6 + b.p - a.p).forEach(c => {
+      const min = G.gap, tagna = [], max = Math.max(2, Math.round(G.persek * P * 4));
+      takter[k].sort((a, b) => b.p - a.p).forEach(c => {
         if(tagna.length < max && tagna.every(q => Math.abs(q.t - c.o.t) >= min)) tagna.push(c.o);
       });
       valda.push(...tagna);
     });
     valda.sort((a, b) => a.t - b.t);
     const rena = valda.filter((o, i) => !i || o.t - valda[i - 1].t >= G.gap * .7);
-    // mörka ljud till vänster, ljusa till höger, och ungefär lika många i varje bana
-    const ord = rena.map(o => o.ljus).sort((a, b) => a - b), noter = [];
-    let forra = -1, rad = 0;
+    // rytm: om många droppar i rad kommer exakt lika tätt tas den svagaste bort, så att det blir en liten paus
+    const LANGST = {dugg:4, regn:6, os:12}[grad];
+    for(let i = 2, lika = 1; i < rena.length; i++){
+      const a = rena[i].t - rena[i - 1].t, b = rena[i - 1].t - rena[i - 2].t;
+      lika = Math.abs(a - b) < .04 ? lika + 1 : 1;
+      if(lika >= LANGST){
+        let svag = i - 1; for(let j = i - LANGST + 2; j < i; j++) if(rena[j].v * (rena[j].taktslag === 0 ? 2 : 1) < rena[svag].v * (rena[svag].taktslag === 0 ? 2 : 1)) svag = j;
+        rena.splice(svag, 1); i = Math.max(1, svag); lika = 1;
+      }
+    }
+    // låga toner till vänster, höga till höger. Samma ton hamnar alltid i samma bana.
+    const antal = {}, sakra = rena.filter(o => o.saker >= 2.5), noter = [];
+    (sakra.length > 8 ? sakra : rena).forEach(o => { antal[o.ton] = (antal[o.ton] || 0) + 1; });
+    const toner = Object.keys(antal).map(Number).sort((a, b) => a - b), tot = toner.reduce((s, n) => s + antal[n], 0), plats = {};
+    let sum = 0; toner.forEach(n => { plats[n] = Math.min(G.banor - 1, Math.floor((sum + antal[n] / 2) / tot * G.banor)); sum += antal[n]; });
     const starka = rena.map(o => o.v).sort((a, b) => b - a)[Math.floor(rena.length * .35)] || 9;
-    rena.forEach((o, i) => {
-      let lo = 0, hi = 0; ord.forEach(v => { if(v < o.ljus - 1e-6) lo++; if(v <= o.ljus + 1e-6) hi++; });
-      let b = Math.min(G.banor - 1, Math.floor((lo + hi) / 2 / ord.length * G.banor));
-      const tatt = i && o.t - rena[i - 1].t < .5;
-      rad = b === forra ? rad + 1 : 1;
-      if(rad > (tatt ? 2 : 3)){ b = b === 0 ? 1 : b === G.banor - 1 ? b - 1 : b + (o.ruta % 2 ? 1 : -1); rad = 1; }
+    let forra = 1;
+    rena.forEach(o => {
+      let b = forra; // osäker ton (till exempel bara trummor): stanna kvar
+      if(o.ton in plats) b = plats[o.ton];
       forra = b;
       noter.push({t:o.t, bana:b});
       if(G.dubbel && o.taktslag === 0 && o.v >= starka) noter.push({t:o.t, bana:(b + 2) % G.banor});
