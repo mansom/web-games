@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Taktdropp</title>
+<meta name="description" content="Ett musikspel där du fångar regndroppar i takt med musiken.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taktdropp">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#24404f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#17303d;--cream:#fff6e0;--red:#ef5b4a;--yellow:#ffc93c;--shade:#d9c79c;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#24404f;color:var(--ink);font:500 18px/1.35 Grandstander,"Trebuchet MS",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible,label:focus-within{outline:4px solid var(--yellow);outline-offset:3px}
+svg{display:block}
+[hidden]{display:none!important}
+#duk{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none}
+
+/* i spelet */
+#hud{position:fixed;left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);top:calc(var(--t) + 10px);display:flex;align-items:center;gap:14px;pointer-events:none}
+#pausKnapp{pointer-events:auto;width:56px;height:56px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0003;display:grid;place-items:center;flex:none}
+#pausKnapp:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
+#pausKnapp svg{width:24px;height:24px}
+#framsteg{flex:1;height:12px;border-radius:6px;background:#0d1f2a66;overflow:hidden}
+#framsteg i{display:block;height:100%;width:100%;background:var(--yellow);transform-origin:0 50%;transform:scaleX(0)}
+
+/* skärmar */
+.skarm{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;
+  padding:calc(var(--t) + 20px) calc(var(--r) + 20px) calc(var(--b) + 20px) calc(var(--l) + 20px)}
+.skarm>div{margin:auto;width:100%}
+#meny>div{max-width:560px;display:grid;gap:22px}
+h1{margin:0;color:var(--cream);font-weight:800;font-size:clamp(54px,14vw,96px);line-height:.95;letter-spacing:-.02em}
+h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
+.ingress{margin:10px 0 0;color:var(--cream);font-size:20px;max-width:24em}
+#grader{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0d1f2a66;border-radius:24px;padding:6px}
+#grader button{min-height:68px;border-radius:18px;color:var(--cream);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#grader button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+#grader .dr{display:flex;gap:2px;height:20px}
+#grader .dr svg{width:15px;height:20px}
+#latar{display:grid;gap:12px}
+.lat{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;text-align:left;background:var(--cream);border-radius:22px;padding:10px 18px 10px 14px;box-shadow:0 6px 0 var(--shade)}
+.lat:active{transform:translateY(4px);box-shadow:0 2px 0 var(--shade)}
+.lat .spela{width:50px;height:50px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+.lat .spela svg{width:22px;height:22px;margin-left:3px}
+.lat .txt{flex:1}
+.lat b{display:block;font-weight:700;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.lat small{font-size:16px;opacity:.75}
+.sol{display:flex;gap:2px;flex:none}
+.sol svg{width:26px;height:26px}
+.rad{display:flex;flex-wrap:wrap;gap:12px}
+.kn{min-height:56px;padding:8px 22px;border-radius:20px;font-weight:700;font-size:19px;display:inline-flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.kn.ljus{background:var(--cream);box-shadow:0 5px 0 var(--shade)}
+.kn.rod{background:var(--red);color:#fff;box-shadow:0 5px 0 #b63a2c}
+.kn.tunn{color:var(--cream);box-shadow:inset 0 0 0 3px #fff6e088}
+.kn:active{transform:translateY(3px)}
+.kn input{position:absolute;opacity:0;width:1px;height:1px}
+.kort>div{max-width:440px;background:var(--cream);border-radius:32px;padding:26px 24px;box-shadow:0 8px 0 var(--shade);display:grid;gap:18px;justify-items:center;text-align:center}
+.kort p{margin:0;font-size:19px}
+.kort .rad{justify-content:center}
+.kort .kn.ljus{background:#f3e3b8}
+.kort .kn.tunn{color:var(--ink);box-shadow:inset 0 0 0 3px #17303d40}
+#slut .sol svg{width:76px;height:76px}
+#slut .sol .pa{animation:upp .5s cubic-bezier(.3,1.6,.6,1) backwards}
+#slut .sol :nth-child(2){animation-delay:.25s}#slut .sol :nth-child(3){animation-delay:.5s}
+@keyframes upp{from{transform:translateY(40px) scale(.2);opacity:0}}
+#slutProc{font-weight:800;font-size:26px}
+#laddar .matare{width:220px;height:16px;border-radius:8px;background:#17303d22;overflow:hidden}
+#laddar .matare i{display:block;height:100%;background:var(--red);width:100%;transform-origin:0 50%;transform:scaleX(.05);transition:transform .2s}
+#trumma{width:150px;height:150px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:26px;box-shadow:0 8px 0 #b63a2c;touch-action:none}
+#trumma:active{transform:translateY(6px);box-shadow:0 2px 0 #b63a2c}
+.stega{display:flex;align-items:center;gap:14px;font-weight:700}
+.stega button{width:56px;height:56px;border-radius:50%;background:#f3e3b8;font-size:30px;line-height:1;font-weight:800}
+.stega span{min-width:9em}
+
+@media (min-aspect-ratio:5/4){
+  #meny>div{max-width:1000px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:44px;align-items:center}
+  #meny .vanster{display:grid;gap:22px}
+  h1{font-size:clamp(48px,7.6vw,92px)}
+}
+@media (max-aspect-ratio:5/4){#meny .vanster{display:grid;gap:22px}}
+@media (max-height:480px){
+  .skarm{padding-top:calc(var(--t) + 12px);padding-bottom:calc(var(--b) + 14px)}
+  #meny .vanster,#meny .hoger{gap:12px}.ingress{font-size:17px;margin-top:6px}#grader button{min-height:58px}.lat{min-height:64px}
+  .kort>div{padding:16px 20px;gap:10px;max-width:560px}#slut .sol svg{width:54px;height:54px}#trumma{width:104px;height:104px;font-size:20px}
+}
+#meny .hoger{display:grid;gap:18px}
+#meny .kn{padding:8px 17px;font-size:18px}
+@media (max-width:800px){#meny .rad{gap:8px}#meny .kn{padding:8px 12px;font-size:16px}}
+@media (prefers-reduced-motion:reduce){#slut .sol .pa{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="duk" aria-label="Spelplan"></canvas>
+
+<div id="hud" hidden>
+  <button id="pausKnapp" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="#17303d"/></svg></button>
+  <div id="framsteg"><i></i></div>
+</div>
+
+<section class="skarm" id="meny"><div>
+  <div class="vanster">
+    <div><h1>Taktdropp</h1><p class="ingress">Fånga regndropparna i takt med musiken. Då kommer solen fram!</p></div>
+    <div id="grader" role="group" aria-label="Hur mycket ska det regna?"></div>
+  </div>
+  <div class="hoger">
+    <div id="latar"></div>
+    <div class="rad">
+      <label class="kn tunn">Egen låt<input type="file" id="fil" accept="audio/*,.mp3,.m4a,.aac,.wav"></label>
+      <button class="kn tunn" id="tillKalib">Ställ in takten</button>
+      <a class="kn tunn" href="../" style="text-decoration:none">Fler spel</a>
+    </div>
+  </div>
+</div></section>
+
+<section class="skarm kort" id="laddar" hidden><div>
+  <h2 id="laddaRubrik">Hämtar låten</h2>
+  <div class="matare"><i></i></div>
+</div></section>
+
+<section class="skarm kort" id="redo" hidden><div>
+  <h2>Hittade takten!</h2>
+  <p id="redoText"></p>
+  <div class="rad"><button class="kn rod" id="redoStart">Spela</button><button class="kn tunn tillMeny">Tillbaka</button></div>
+</div></section>
+
+<section class="skarm kort" id="paus" hidden><div>
+  <h2>Paus</h2>
+  <div class="rad"><button class="kn rod" id="fortsatt">Fortsätt</button><button class="kn ljus omstart">Börja om</button><button class="kn tunn tillMeny">Andra låtar</button></div>
+</div></section>
+
+<section class="skarm kort" id="slut" hidden><div>
+  <div class="sol" id="slutSol"></div>
+  <h2 id="slutRubrik"></h2>
+  <div><p id="slutProc"></p><p id="slutText"></p></div>
+  <div class="rad"><button class="kn rod omstart">Spela igen</button><button class="kn ljus tillMeny">Andra låtar</button></div>
+</div></section>
+
+<section class="skarm kort" id="kalib" hidden><div>
+  <h2>Ställ in takten</h2>
+  <p id="kalibText"></p>
+  <button id="trumma">Tryck!</button>
+  <div class="stega"><button id="minus" aria-label="Mindre">−</button><span id="kalibVarde"></span><button id="plus" aria-label="Mer">+</button></div>
+  <div class="rad"><button class="kn ljus tillMeny">Klar</button></div>
+</div></section>
+
+<section class="skarm kort" id="fel" hidden><div>
+  <h2>Hoppsan!</h2>
+  <p id="felText"></p>
+  <button class="kn ljus tillMeny">Tillbaka</button>
+</div></section>
+
+<script src="latar.js"></script>
+<script src="analys.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+/* Visar fel på skärmen, så att man kan se vad som gick snett på en surfplatta */
+function visaFel(m){
+  let b = $('felruta');
+  if(!b){ b = document.createElement('div'); b.id = 'felruta'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b00020;border:3px solid #b00020;border-radius:14px;padding:8px 12px;font:14px/1.35 system-ui;-webkit-user-select:text;user-select:text';
+    b.addEventListener('click', () => b.remove()); document.body.appendChild(b); }
+  b.textContent = m;
+}
+window.addEventListener('error', e => visaFel('Fel: ' + (e.message || e) + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'));
+window.addEventListener('unhandledrejection', e => visaFel('Fel: ' + (e.reason && e.reason.message || e.reason)));
+
+/* ---------- Sparat på enheten ---------- */
+const NYCKEL = 'taktdropp-v1', spar = {grad:'dugg', offset:0, bast:{}};
+try{ Object.assign(spar, JSON.parse(localStorage.getItem(NYCKEL)) || {}); }catch(e){}
+const spara = () => { try{ localStorage.setItem(NYCKEL, JSON.stringify(spar)); }catch(e){} };
+
+const GRADER = [
+  {id:'dugg', namn:'Duggregn', mitt:.09, ok:.2, fall:2.3},
+  {id:'regn', namn:'Regn', mitt:.065, ok:.15, fall:1.9},
+  {id:'os', namn:'Ösregn', mitt:.05, ok:.115, fall:1.5}
+];
+const gradInfo = () => GRADER.find(g => g.id === spar.grad) || GRADER[0];
+
+/* ---------- Ljud ---------- */
+let ac = null;
+function lasUpp(){ // iPad kräver ett tryck innan ljud får spelas
+  if(!ac){
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} // spela även om ringljudet är avstängt
+    const C = window.AudioContext || window.webkitAudioContext; ac = new C();
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+  }
+  if(ac.state !== 'running') ac.resume();
+}
+['touchend', 'pointerup', 'pointerdown', 'keydown'].forEach(h => document.addEventListener(h, lasUpp, {passive:true, capture:true}));
+const drojning = () => { const o = ac.outputLatency; return o > 0 && o < 1 ? o : (ac.baseLatency || 0); };
+
+/* Spelar låten och håller reda på var i låten vi är.
+   Ljudets klocka hoppar fram i små steg, så den jämnas ut med skärmens klocka. */
+const spelare = {
+  kalla:null, vol:null, noll:0, est:0, sist:0,
+  starta(buf, fran){
+    this.stopp();
+    this.kalla = ac.createBufferSource(); this.vol = ac.createGain(); this.kalla.buffer = buf;
+    this.kalla.connect(this.vol); this.vol.connect(ac.destination);
+    const nu = ac.currentTime + .06;
+    if(fran < 0){ this.kalla.start(nu - fran); }
+    else { this.vol.gain.setValueAtTime(.0001, nu); this.vol.gain.exponentialRampToValueAtTime(1, nu + .5); this.kalla.start(nu, fran); }
+    this.noll = nu - fran; this.est = this.ra(); this.sist = performance.now();
+  },
+  stopp(){ if(this.kalla){ try{ this.kalla.stop(); }catch(e){} this.kalla.disconnect(); this.kalla = null; } },
+  ra(){ return ac.currentTime - this.noll - drojning() - spar.offset / 1000; },
+  tid(){ // vad man hör just nu, i sekunder från låtens början
+    const nu = performance.now(), ra = this.ra();
+    if(ac.state === 'running') this.est += (nu - this.sist) / 1000;
+    this.sist = nu;
+    const d = ra - this.est; this.est += Math.abs(d) > .06 ? d : d * .08;
+    return this.est;
+  }
+};
+
+/* ---------- Hämta låt och bana ---------- */
+let egen = null, laddad = null; // bara en låt i minnet åt gången
+const analyser = {};
+const avkoda = data => new Promise((ok, nej) => { const p = ac.decodeAudioData(data, ok, nej); if(p && p.catch) p.catch(nej); });
+async function hamta(lat, steg){
+  if(laddad && laddad.id === lat.id) return laddad;
+  laddad = null; steg(.1);
+  let buf;
+  if(lat.gor){
+    const l = await lat.gor(); buf = ac.createBuffer(2, l.L.length, l.sr); buf.copyToChannel(l.L, 0); buf.copyToChannel(l.R, 1);
+  } else {
+    const data = lat.data || await fetch(lat.fil).then(r => { if(!r.ok) throw new Error('hittar inte ' + lat.fil); return r.arrayBuffer(); });
+    buf = await avkoda(lat.data ? data.slice(0) : data);
+  }
+  steg(.5);
+  if(!analyser[lat.id]){
+    const kan = []; for(let i = 0; i < Math.min(2, buf.numberOfChannels); i++) kan.push(buf.getChannelData(i));
+    analyser[lat.id] = await Analys.analysera(kan, buf.sampleRate, p => steg(.5 + p * .5));
+  }
+  steg(1);
+  return laddad = {id:lat.id, buf, an:analyser[lat.id]};
+}
+
+/* ---------- Skärmar ---------- */
+let lage = 'meny';
+const skarmar = ['meny', 'laddar', 'redo', 'paus', 'slut', 'kalib', 'fel'];
+function visa(n){ lage = n; skarmar.forEach(s => { $(s).hidden = s !== n; }); $('hud').hidden = n !== 'spel'; }
+const DROPP = f => `<svg viewBox="0 0 30 40"><path d="M15 2C20 12 28 18 28 26a13 12.5 0 0 1-26 0C2 18 10 12 15 2z" fill="${f}"/></svg>`;
+const SOL = pa => { let s = ''; for(let i = 0; i < 8; i++) s += `<rect x="28.5" y="3" width="7" height="12" rx="3.5" transform="rotate(${i * 45} 32 32)"/>`;
+  return `<svg class="${pa ? 'pa' : ''}" viewBox="0 0 64 64" fill="${pa ? '#f7a81b' : '#17303d22'}"><circle cx="32" cy="32" r="15"/>${s}</svg>`; };
+const solar = n => [1, 2, 3].map(i => SOL(i <= n)).join('');
+
+function ritaMeny(){
+  $('grader').innerHTML = GRADER.map((g, i) => `<button data-g="${g.id}" aria-pressed="${g.id === spar.grad}"><span class="dr">${DROPP(g.id === spar.grad ? '#3f9fd0' : '#a9d3e6').repeat(i + 1)}</span>${g.namn}</button>`).join('');
+  const box = $('latar'); box.textContent = '';
+  (egen ? [egen] : []).concat(Latar).forEach(l => {
+    const b = document.createElement('button'), best = spar.bast[l.id] && spar.bast[l.id][spar.grad]; b.className = 'lat';
+    b.innerHTML = `<span class="spela"><svg viewBox="0 0 22 22"><path d="M4 2.5v17a1.5 1.5 0 0 0 2.3 1.2l13-8.5a1.5 1.5 0 0 0 0-2.4l-13-8.5A1.5 1.5 0 0 0 4 2.5z" fill="#fff"/></svg></span><span class="txt"><b></b><small></small></span>${best ? `<span class="sol" aria-label="${best.sol} av 3 solar">${solar(best.sol)}</span>` : ''}`;
+    b.querySelector('b').textContent = l.namn; b.querySelector('small').textContent = l.info;
+    b.addEventListener('click', () => valjLat(l)); box.appendChild(b);
+  });
+}
+$('grader').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ spar.grad = b.dataset.g; spara(); ritaMeny(); } });
+
+let jobb = 0;
+async function valjLat(lat, vanta){
+  lasUpp(); const mitt = ++jobb;
+  $('laddaRubrik').textContent = lat.data ? 'Letar efter takten' : 'Hämtar låten';
+  const m = $('laddar').querySelector('i'), steg = p => { m.style.transform = `scaleX(${p})`; };
+  visa('laddar'); steg(.05); await new Promise(r => setTimeout(r, 30));
+  let d;
+  try{ d = await hamta(lat, steg); }
+  catch(e){ if(mitt === jobb) felskarm(lat.data ? 'Den filen gick inte att spela. Prova en mp3-fil i stället.' : 'Låten gick inte att hämta. Har du internet?'); if(lat === egen) egen = null; return; }
+  if(mitt !== jobb) return;
+  if(!d.an.ok){ if(lat === egen) egen = null; laddad = null; return felskarm('Jag hittade ingen tydlig takt i den låten. Prova en låt med mycket trummor.'); }
+  if(vanta){ $('redoText').textContent = `${lat.namn} har ${Math.round(d.an.bpm)} slag i minuten.`; visa('redo'); $('redoStart').onclick = () => startaSpel(lat, d); }
+  else startaSpel(lat, d);
+}
+function felskarm(t){ $('felText').textContent = t; visa('fel'); }
+$('fil').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  if(f.size > 40e6) return felskarm('Den filen är för stor. Prova en kortare låt.');
+  const namn = f.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').slice(0, 60);
+  egen = {id:'egen:' + namn, namn, info:'Egen låt', data:await f.arrayBuffer()};
+  valjLat(egen, true);
+});
+document.querySelectorAll('.tillMeny').forEach(b => b.addEventListener('click', () => { spelare.stopp(); kalibSlut(); S = null; ritaMeny(); visa('meny'); }));
+document.querySelectorAll('.omstart').forEach(b => b.addEventListener('click', () => { lasUpp(); startaSpel(S.lat, S.d); }));
+
+/* ---------- Spelet ---------- */
+let S = null, vader = .12; // vader: 0 = ösregn, 1 = sol
+function startaSpel(lat, d){
+  const g = gradInfo(), B = Analys.gorBana(d.an, g.id);
+  S = {lat, d, g, banor:B.banor, noter:B.noter.map(n => ({t:n.t, bana:n.bana, lage:0})), rad:0, langst:0, fangade:0, poang:0, forst:0, slagNr:0, tid:0,
+    slutTid:Math.min(d.buf.duration, B.noter[B.noter.length - 1].t + 3), tryck:[-9, -9, -9, -9], studs:[-9, -9, -9, -9], vatten:[0, 0, 0, 0]};
+  stank.length = 0; ord.length = 0; ringar.length = 0;
+  layout(); visa('spel');
+  spelare.starta(d.buf, Math.min(-1, B.noter[0].t - g.fall - .8));
+}
+function pausa(){ if(lage !== 'spel') return; S.tid = spelare.tid(); spelare.stopp(); visa('paus'); }
+$('pausKnapp').addEventListener('click', pausa);
+$('fortsatt').addEventListener('click', () => { lasUpp(); visa('spel'); spelare.starta(S.d.buf, S.tid - 1.5); });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ pausa(); if(lage === 'kalib') kalibPaus(); } });
+
+function tryck(bana, tid){
+  S.tryck[bana] = nuSek();
+  let n = null;
+  for(let i = S.forst; i < S.noter.length; i++){ const q = S.noter[i]; if(q.t - tid > S.g.ok) break; if(!q.lage && q.bana === bana && Math.abs(q.t - tid) <= S.g.ok){ n = q; break; } }
+  if(!n){ if(S.g.id !== 'dugg') S.rad = 0; return; }
+  const mitt = Math.abs(n.t - tid) <= S.g.mitt;
+  n.lage = 1; S.fangade++; S.poang += mitt ? 1 : .7; S.rad++; S.langst = Math.max(S.langst, S.rad); S.vatten[bana] = Math.min(1, S.vatten[bana] + 5 / S.noter.length);
+  S.studs[bana] = nuSek(); plask(bana, mitt);
+}
+function slut(){
+  spelare.stopp();
+  const andel = S.fangade / S.noter.length, sol = andel >= .9 ? 3 : andel >= .7 ? 2 : andel >= .4 ? 1 : 0;
+  if(!S.lat.data){ // egna låtar sparas inte
+    const b = spar.bast[S.lat.id] = spar.bast[S.lat.id] || {}, f = b[S.g.id];
+    if(!f || andel > f.andel){ b[S.g.id] = {sol, andel}; spara(); }
+  }
+  $('slutSol').innerHTML = solar(sol);
+  $('slutRubrik').textContent = ['Bra kämpat!', 'Solen tittar fram!', 'Vilket fint väder!', 'Strålande sol!'][sol];
+  $('slutProc').textContent = `${S.fangade} av ${S.noter.length} droppar`;
+  $('slutText').textContent = S.langst > 4 ? `Som mest ${S.langst} i rad` : 'Tryck precis när droppen landar';
+  visa('slut');
+}
+
+/* ---------- Tryck ---------- */
+const duk = $('duk'), c = duk.getContext('2d');
+const eTid = e => { const d = performance.now() - e.timeStamp; return spelare.tid() - (d > 0 && d < 200 ? d / 1000 : 0); }; // när fingret faktiskt landade
+duk.addEventListener('pointerdown', e => {
+  if(lage !== 'spel') return;
+  e.preventDefault(); const b = Math.floor((e.clientX - Y.x) / Y.lb); tryck(Math.max(0, Math.min(S.banor - 1, b)), eTid(e));
+});
+duk.addEventListener('touchstart', e => e.preventDefault(), {passive:false});
+document.addEventListener('gesturestart', e => e.preventDefault());
+const TANGENT = {3:[['d', 'arrowleft', '1'], ['f', 'arrowdown', ' ', '2'], ['j', 'arrowright', '3']], 4:[['d', 'arrowleft', '1'], ['f', 'arrowdown', '2'], ['j', 'arrowup', '3'], ['k', 'arrowright', '4']]};
+let visaTangent = false;
+document.addEventListener('keydown', e => {
+  if(e.repeat || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if(lage === 'spel'){
+    if(k === 'escape' || k === 'p') return pausa();
+    const b = TANGENT[S.banor].findIndex(r => r.includes(k)); if(b >= 0){ e.preventDefault(); tryck(b, eTid(e)); }
+  } else if(lage === 'kalib' && k === ' '){ e.preventDefault(); kalibTryck(e); }
+});
+try{ visaTangent = matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){}
+
+/* ---------- Ställ in takten ---------- */
+const K = {timer:0, nasta:0, start:0, fel:[]}, KSLAG = .6;
+function kalibStart(){
+  K.fel = []; visa('kalib'); kalibText(); $('kalibText').textContent = 'Lyssna, och tryck på knappen i takt med ljudet.';
+  K.start = K.nasta = ac.currentTime + .5; clearInterval(K.timer);
+  K.timer = setInterval(() => { while(K.nasta < ac.currentTime + .4){
+    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.5, K.nasta); g.gain.exponentialRampToValueAtTime(.001, K.nasta + .09);
+    o.connect(g); g.connect(ac.destination); o.start(K.nasta); o.stop(K.nasta + .1); K.nasta += KSLAG; } }, 100);
+}
+function kalibSlut(){ clearInterval(K.timer); }
+function kalibPaus(){ kalibSlut(); ritaMeny(); visa('meny'); }
+function kalibText(){ $('kalibVarde').textContent = spar.offset ? `${spar.offset > 0 ? '+' : '−'}${Math.abs(spar.offset)} millisekunder` : 'Ingen ändring'; }
+function kalibTryck(e){
+  const d = performance.now() - e.timeStamp, t = ac.currentTime - drojning() - (d > 0 && d < 200 ? d / 1000 : 0) - K.start;
+  if(t < -.2) return;
+  // Bluetooth är alltid sent, aldrig tidigt: räkna fel från -150 till +450 ms
+  let f = t - Math.floor(t / KSLAG) * KSLAG; if(f > KSLAG - .15) f -= KSLAG;
+  K.fel.push(f); if(K.fel.length > 12) K.fel.shift();
+  const kvar = 8 - K.fel.length;
+  if(kvar > 0){ $('kalibText').textContent = `Bra! ${kvar} tryck till.`; return; }
+  const s = K.fel.slice().sort((a, b) => a - b), jamn = s[Math.floor(s.length * .75)] - s[Math.floor(s.length * .25)] < .09;
+  if(!jamn){ $('kalibText').textContent = 'Fortsätt trycka lite till, så jämnt du kan.'; return; }
+  spar.offset = Math.round(s[s.length >> 1] * 200) * 5; spara(); kalibText(); $('kalibText').textContent = 'Klart! Nu passar takten.';
+}
+$('tillKalib').addEventListener('click', () => { lasUpp(); kalibStart(); });
+$('trumma').addEventListener('pointerdown', e => { e.preventDefault(); kalibTryck(e); });
+const stega = d => { spar.offset = Math.max(-200, Math.min(500, spar.offset + d)); spara(); kalibText(); };
+$('minus').addEventListener('click', () => stega(-10)); $('plus').addEventListener('click', () => stega(10));
+
+/* ---------- Rita ---------- */
+const FARG = [['#ef5b4a', '#b83a2d', '#ff9d8f'], ['#ffc93c', '#d89a12', '#ffe39a'], ['#43bd8c', '#22875f', '#9be5c6'], ['#f283b6', '#bf4f86', '#ffc2dd']];
+const lugn = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+const nuSek = () => performance.now() / 1000;
+const Y = {b:0, h:0, x:0, lb:0, s:0, mal:0, topp:0};
+const stank = [], ord = [], ringar = [], regn = [];
+for(let i = 0; i < 90; i++) regn.push({x:Math.random(), y:Math.random(), v:.7 + Math.random() * .6});
+const matt = document.createElement('div'); matt.style.cssText = 'position:fixed;visibility:hidden;padding:var(--t) 0 var(--b)'; document.body.appendChild(matt);
+function layout(){
+  const d = Math.min(2, window.devicePixelRatio || 1), b = window.innerWidth, h = window.innerHeight, st = getComputedStyle(matt);
+  if(duk.width !== Math.round(b * d) || duk.height !== Math.round(h * d)){ duk.width = Math.round(b * d); duk.height = Math.round(h * d); }
+  c.setTransform(d, 0, 0, d, 0, 0);
+  const n = S ? S.banor : 4, bred = Math.min(b - 12, h * 1.15, 860);
+  Y.b = b; Y.h = h; Y.lb = bred / n; Y.x = (b - bred) / 2; Y.s = Math.min(Y.lb * .8, h * .2, 150);
+  Y.mark = h - parseFloat(st.paddingBottom) - Math.max(10, h * .02); Y.mal = Y.mark - Y.s * .98; Y.topp = parseFloat(st.paddingTop) + 40;
+}
+window.addEventListener('resize', layout);
+const bx = i => Y.x + Y.lb * (i + .5);
+const mix = (a, b, t) => { const p = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)) + ')'; };
+const mjuk = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function plask(b, mitt){
+  const x = bx(b), n = mitt ? 11 : 6, s = Y.s;
+  for(let i = 0; i < n; i++) stank.push({x, y:Y.mal, vx:(Math.random() - .5) * s * 3.4, vy:-s * (1.8 + Math.random() * 2.2), r:s * (.03 + Math.random() * .035), f:FARG[b][i % 2 ? 2 : 0], t:0});
+  ringar.push({b, t:0, mitt});
+  ord.push({b, t:0, txt:mitt ? 'Mitt i!' : 'Bra!', mitt});
+}
+function droppe(x, y, r, f, a){
+  c.globalAlpha = a; c.fillStyle = f[0]; c.strokeStyle = '#fff6e0'; c.lineWidth = r * .16; c.beginPath(); c.moveTo(x, y - r * 1.75);
+  c.bezierCurveTo(x + r * .45, y - r * .85, x + r, y - r * .35, x + r, y + r * .15); c.arc(x, y + r * .15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * .35, x - r * .45, y - r * .85, x, y - r * 1.75);
+  c.closePath(); c.fill(); c.stroke(); c.fillStyle = f[2]; c.beginPath(); c.ellipse(x - r * .4, y + r * .2, r * .17, r * .34, .35, 0, 7); c.fill(); c.globalAlpha = 1;
+}
+function moln(x, y, s, f){ c.fillStyle = f; c.beginPath(); c.arc(x - s * .55, y, s * .36, 0, 7); c.arc(x - s * .12, y - s * .2, s * .48, 0, 7); c.arc(x + s * .42, y - s * .04, s * .4, 0, 7); c.fill(); c.beginPath(); c.rect(x - s * .55, y - s * .05, s * .97, s * .41); c.fill(); }
+
+/* Sakerna som fångar dropparna. Ritas runt öppningen (0,0), ungefär 100 enheter breda. */
+const SAKER = [
+  f => { // hink
+    c.strokeStyle = '#17303d'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 6, 44, 34, 0, .12, Math.PI - .12); c.stroke();
+    c.fillStyle = f[0]; c.beginPath(); c.moveTo(-40, 0); c.lineTo(-29, 84); c.quadraticCurveTo(0, 95, 29, 84); c.lineTo(40, 0); c.fill();
+    c.fillStyle = f[1]; c.beginPath(); c.moveTo(-34.5, 42); c.quadraticCurveTo(0, 54, 34.5, 42); c.lineTo(32.5, 56); c.quadraticCurveTo(0, 68, -32.5, 56); c.fill(); return 40; },
+  f => { // stövel
+    c.fillStyle = f[0]; c.beginPath(); c.moveTo(-31, 0); c.lineTo(-27, 78); c.lineTo(48, 78); c.quadraticCurveTo(50, 50, 22, 46); c.quadraticCurveTo(27, 24, 31, 0); c.fill();
+    c.fillStyle = f[1]; c.beginPath(); c.moveTo(-29, 76); c.lineTo(50, 76); c.lineTo(48, 88); c.lineTo(8, 88); c.lineTo(5, 83); c.lineTo(-3, 83); c.lineTo(-6, 88); c.lineTo(-28, 88); c.fill();
+    c.beginPath(); c.moveTo(-30, 15); c.quadraticCurveTo(0, 25, 29, 15); c.lineTo(28, 23); c.quadraticCurveTo(0, 33, -29.5, 23); c.fill(); return 31; },
+  f => { // vattenkanna
+    c.strokeStyle = f[1]; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, 18); c.bezierCurveTo(-62, 14, -58, 68, -29, 64); c.stroke();
+    c.fillStyle = f[1]; c.beginPath(); c.moveTo(26, 62); c.lineTo(50, 14); c.lineTo(57, 19); c.lineTo(30, 80); c.fill();
+    c.beginPath(); c.ellipse(54, 13, 13, 5, .5, 0, 7); c.fill();
+    c.fillStyle = f[0]; c.beginPath(); c.moveTo(-33, 0); c.lineTo(-33, 78); c.quadraticCurveTo(0, 96, 33, 78); c.lineTo(33, 0); c.fill(); return 33; },
+  f => { // kopp
+    c.strokeStyle = f[1]; c.lineWidth = 9; c.beginPath(); c.ellipse(38, 30, 16, 17, 0, -1.5, 1.9); c.stroke();
+    c.fillStyle = '#fff6e0'; c.beginPath(); c.ellipse(0, 80, 47, 9, 0, 0, 7); c.fill();
+    c.fillStyle = f[0]; c.beginPath(); c.moveTo(-39, 0); c.bezierCurveTo(-39, 52, -24, 78, 0, 78); c.bezierCurveTo(24, 78, 39, 52, 39, 0); c.fill();
+    c.fillStyle = '#fff6e0'; [-20, 0, 20].forEach((x, i) => { c.beginPath(); c.arc(x, i === 1 ? 44 : 37, 5.5, 0, 7); c.fill(); }); return 39; }
+];
+function sak(i, nu, slag){
+  const s = Y.s / 100, p = nu - S.studs[i], q = nu - S.tryck[i], hopp = p < .35 ? Math.sin(p / .35 * Math.PI) * (1 - p / .35) : 0, ner = q < .12 ? 1 - q / .12 : 0;
+  c.save(); c.translate(bx(i), Y.mal + 88 * s); const sy = 1 - hopp * .16 - ner * .05 + slag * .025; c.scale(s * (1 + hopp * .13 + ner * .03), s * sy); c.translate(0, -88);
+  c.fillStyle = '#0d1f2a33'; c.beginPath(); c.ellipse(4, 88, 52, 8, 0, 0, 7); c.fill();
+  const f = FARG[i], w = SAKER[i](f);
+  c.fillStyle = f[1]; c.beginPath(); c.ellipse(0, 0, w, 11, 0, 0, 7); c.fill();
+  c.fillStyle = '#17303d'; c.beginPath(); c.ellipse(0, 0, w - 5, 7.5, 0, 0, 7); c.fill();
+  if(S.vatten[i] > .02){ c.fillStyle = '#7fd0f0'; c.beginPath(); c.ellipse(0, 6 - S.vatten[i] * 6, (w - 6) * (.6 + .4 * S.vatten[i]), 7 * (.35 + .65 * S.vatten[i]), 0, 0, 7); c.fill(); }
+  if(visaTangent){ c.fillStyle = '#17303d'; c.font = '700 20px Grandstander,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TANGENT[S.banor][i][0].toUpperCase(), i === 1 ? -4 : 0, i === 3 ? 62 : i === 1 ? 58 : 74); }
+  c.restore();
+}
+
+function himmel(w, dt, nu){
+  const {b, h} = Y, g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, mix('#1f3a4a', '#3fa7df', w)); g.addColorStop(.8, mix('#53798a', '#c9edf8', w)); c.fillStyle = g; c.fillRect(0, 0, b, h);
+  const horis = h * .84, sol = mjuk(w, .15, .85);
+  if(sol > 0){ // solen går upp
+    const sx = b * .78, sy = horis - (horis - h * .2) * sol, r = Math.min(b, h) * .085; c.globalAlpha = Math.min(1, sol * 1.6);
+    c.fillStyle = 'rgba(255,246,205,.4)'; c.beginPath(); c.arc(sx, sy, r * (1.6 + (lugn ? 0 : Math.sin(nu * 1.5) * .08)), 0, 7); c.fill(); c.fillStyle = '#ffd34a'; c.beginPath(); c.arc(sx, sy, r, 0, 7); c.fill(); c.globalAlpha = 1;
+  }
+  const rb = mjuk(w, .45, .95) * .7;
+  if(rb > 0){ const R = Math.min(b * .47, h * .62), t = R * .05; c.lineWidth = t + 1; ['#ef5b4a', '#ff9a3c', '#ffd34a', '#5cc98f', '#4aa8e0', '#9b7fd6'].forEach((f, i) => { c.globalAlpha = rb; c.strokeStyle = f; c.beginPath(); c.arc(b / 2, horis, R - i * t, Math.PI, Math.PI * (1 + mjuk(w, .4, .8))); c.stroke(); }); c.globalAlpha = 1; }
+  const antal = Math.round(regn.length * (1 - w) * (lugn ? .3 : 1)); c.strokeStyle = '#d5ecf533'; c.lineWidth = 1.5; c.beginPath();
+  for(let i = 0; i < antal; i++){ const r = regn[i]; r.y += dt * r.v * 1.1; if(r.y > 1){ r.y -= 1.050; r.x = Math.random(); } const x = r.x * b * 1.1, y = r.y * h, l = h * .035 * r.v; c.moveTo(x, y); c.lineTo(x - l * .18, y + l); }
+  c.stroke();
+  // kullar och mark
+  c.fillStyle = mix('#33604f', '#6fc07a', w); c.beginPath(); c.moveTo(0, h); c.lineTo(0, horis - h * .02); c.bezierCurveTo(b * .25, horis - h * .09, b * .45, horis + h * .03, b * .6, horis - h * .01); c.bezierCurveTo(b * .78, horis - h * .06, b * .9, horis - h * .03, b, horis - h * .04); c.lineTo(b, h); c.fill();
+  c.fillStyle = mix('#244a3f', '#4fa863', w); c.beginPath(); c.moveTo(0, h); c.lineTo(0, horis + h * .04); c.quadraticCurveTo(b * .5, horis - h * .005, b, horis + h * .045); c.lineTo(b, h); c.fill();
+}
+function molnrad(w, nu){
+  const n = Math.max(4, Math.round(Y.b / 190)), s = Math.min(150, Y.b / n * .95), f1 = mix('#7d97a4', '#ffffff', w), f2 = mix('#5d7987', '#e4f4fb', w);
+  for(let i = 0; i <= n; i++) moln(Y.b * i / n + (lugn ? 0 : Math.sin(nu * .3 + i) * 8), Y.topp - s * .42 - w * s * .15, s, f2);
+  for(let i = 0; i < n; i++) moln(Y.b * (i + .5) / n + (lugn ? 0 : Math.sin(nu * .4 + i * 2) * 6), Y.topp - s * .3 - w * s * .3, s * .92, f1);
+}
+
+function spelplan(dt, nu){
+  const t = lage === 'spel' ? spelare.tid() : S.tid, g = S.g; if(lage === 'spel') S.tid = t;
+  const slag = S.d.an.slag; while(S.slagNr < slag.length - 1 && slag[S.slagNr + 1] <= t) S.slagNr++; while(S.slagNr > 0 && slag[S.slagNr] > t) S.slagNr--;
+  const puls = lugn || t < slag[0] ? 0 : Math.max(0, 1 - (t - slag[S.slagNr]) / .3);
+  const fart = (Y.mal - Y.topp) / g.fall, r = Math.min(Y.s * .235, 34);
+  if(lage !== 'slut') for(let i = 0; i < S.banor; i++){
+    const q = nu - S.tryck[i], a = q < .18 ? .22 * (1 - q / .18) : 0, x = bx(i), l = c.createLinearGradient(0, Y.topp, 0, Y.mal);
+    l.addColorStop(0, '#ffffff00'); l.addColorStop(1, `rgba(255,255,255,${.13 + a})`); c.fillStyle = l; c.fillRect(x - Y.lb * .4, Y.topp, Y.lb * .8, Y.mal - Y.topp);
+  }
+  for(let i = 0; i < S.banor; i++){
+    sak(i, nu, puls);
+    const w = Y.s * (.5 + puls * .035); c.strokeStyle = '#fff6e0'; c.lineWidth = 3; c.globalAlpha = .55 + puls * .45; c.beginPath(); c.ellipse(bx(i), Y.mal, w, w * .3, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+  }
+  while(S.forst < S.noter.length && S.noter[S.forst].t < t - 1) S.forst++;
+  let sista = S.forst; while(sista < S.noter.length && S.noter[sista].t < t + g.fall) sista++;
+  for(let i = sista - 1; i >= S.forst; i--){
+    const n = S.noter[i];
+    if(lage === 'spel' && !n.lage && t - n.t > g.ok){ n.lage = 2; S.rad = 0; }
+    if(n.lage === 1 || lage === 'slut') continue;
+    const y = Y.mal - (n.t - t) * fart, a = Math.min(1, (y - Y.topp) / 30 + .2);
+    if(n.lage === 2 || y > Y.mal + r){ // missad: rinner förbi och försvinner
+      const m = 1 - (t - n.t) / .55; if(m > 0) droppe(bx(n.bana), Math.min(y, Y.mark - r), r * (.6 + .4 * m), ['#9fb6c0', '', '#d5e2e8'], m * .8);
+    } else droppe(bx(n.bana), y - r * .3, r, FARG[n.bana], a);
+  }
+  // plask, ringar och ord
+  for(let i = ringar.length - 1; i >= 0; i--){ const o = ringar[i]; o.t += dt; const q = o.t / .4; if(q >= 1){ ringar.splice(i, 1); continue; } c.strokeStyle = o.mitt ? '#fff6e0' : FARG[o.b][2]; c.globalAlpha = 1 - q; c.lineWidth = (o.mitt ? 8 : 4) * (1 - q) + 1; const w = Y.s * (.5 + q * .4); c.beginPath(); c.ellipse(bx(o.b), Y.mal, w, w * .3, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  for(let i = stank.length - 1; i >= 0; i--){ const o = stank[i]; o.t += dt; if(o.t > .6){ stank.splice(i, 1); continue; } o.vy += Y.s * 11 * dt; o.x += o.vx * dt; o.y += o.vy * dt; c.globalAlpha = 1 - o.t / .6; c.fillStyle = o.f; c.beginPath(); c.arc(o.x, o.y, o.r, 0, 7); c.fill(); c.globalAlpha = 1; }
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  for(let i = ord.length - 1; i >= 0; i--){ const o = ord[i]; o.t += dt; if(o.t > .55 || ord.some((p, j) => j > i && p.b === o.b)){ ord.splice(i, 1); continue; } const q = o.t / .55, z = Y.s * (o.mitt ? .24 : .19); c.font = `800 ${z}px Grandstander,sans-serif`; c.globalAlpha = Math.min(1, (1 - q) * 2); text(o.txt, bx(o.b), Y.mal - Y.s * (.42 + (lugn ? 0 : q * .25)), z); c.globalAlpha = 1; }
+  if(S.rad >= 5 && lage !== 'slut'){ const z = Math.min(64, Y.h * .085), y = Y.topp + Y.h * .1; c.font = `800 ${z}px Grandstander,sans-serif`; c.globalAlpha = .95; text(S.rad, Y.b / 2, y, z); c.font = `700 ${z * .36}px Grandstander,sans-serif`; text('i rad', Y.b / 2, y + z * .68, z * .36); c.globalAlpha = 1; }
+  if(t < S.noter[0].t - g.fall * .7 && lage === 'spel'){ const z = Math.min(48, Y.b * .1); c.font = `800 ${z}px Grandstander,sans-serif`; text('Gör dig redo!', Y.b / 2, Y.h * .42, z); }
+  $('framsteg').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, t / S.slutTid))})`;
+  if(lage === 'spel'){
+    if(t > S.slutTid - 1.2 && !S.tonar){ S.tonar = true; const v = spelare.vol.gain, n = ac.currentTime; v.cancelScheduledValues(n); v.setValueAtTime(1, n); v.linearRampToValueAtTime(.0001, n + 1.2); }
+    if(t >= S.slutTid) slut();
+  }
+}
+function text(s, x, y, z){ c.strokeStyle = '#17303d'; c.lineWidth = z * .22; c.strokeText(s, x, y); c.fillStyle = '#fff6e0'; c.fillText(s, x, y); }
+
+let sist = nuSek();
+function bild(){
+  requestAnimationFrame(bild);
+  const nu = nuSek(), dt = Math.min(.05, nu - sist); sist = nu;
+  if(duk.clientWidth !== Y.b || duk.clientHeight !== Y.h) layout();
+  const mal = S ? S.fangade / S.noter.length : .12; vader += (mal - vader) * Math.min(1, dt * 1.5);
+  himmel(vader, lage === 'paus' ? 0 : dt, nu);
+  if(S && (lage === 'spel' || lage === 'paus' || lage === 'slut')) spelplan(dt, nu);
+  molnrad(vader, nu);
+}
+ritaMeny(); layout(); bild();
+window.Taktdropp = {get S(){ return S; }, spelare, spar, get lage(){ return lage; }}; // för felsökning
+})();
+</script>
+</body>
+</html>
