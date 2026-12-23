@@ -48,7 +48,7 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
 #grader .dr{display:flex;gap:2px;height:20px}
 #grader .dr svg{width:15px;height:20px}
 #latar{display:grid;gap:12px}
-.lat{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;text-align:left;background:var(--cream);border-radius:22px;padding:10px 18px 10px 14px;box-shadow:0 6px 0 var(--shade)}
+.lat{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;text-align:left;background:var(--cream);border-radius:22px;padding:8px 18px 8px 12px;box-shadow:0 6px 0 var(--shade)}
 .lat:active{transform:translateY(4px);box-shadow:0 2px 0 var(--shade)}
 .lat .spela{width:50px;height:50px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
 .lat .spela svg{width:22px;height:22px;margin-left:3px}
@@ -76,6 +76,9 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
 #slutProc{font-weight:800;font-size:26px}
 #laddar .matare{width:220px;height:16px;border-radius:8px;background:#17303d22;overflow:hidden}
 #laddar .matare i{display:block;height:100%;background:var(--red);width:100%;transform-origin:0 50%;transform:scaleX(.05);transition:transform .2s}
+#omLista{display:grid;gap:10px}#omLista p{line-height:1.25}
+.kort .lic{font-size:16px}
+.lic a{color:inherit}
 #trumma{width:150px;height:150px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:26px;box-shadow:0 8px 0 #b63a2c;touch-action:none}
 #trumma:active{transform:translateY(6px);box-shadow:0 2px 0 #b63a2c}
 .stega{display:flex;align-items:center;gap:14px;font-weight:700}
@@ -87,6 +90,8 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
   #meny .vanster{display:grid;gap:22px}
   h1{font-size:clamp(48px,7.6vw,92px)}
 }
+/* lång låtlista: titeln stannar kvar när man bläddrar */
+@media (min-aspect-ratio:5/4) and (max-height:760px){#meny .vanster{align-self:start;position:sticky;top:0}}
 @media (max-aspect-ratio:5/4){#meny .vanster{display:grid;gap:22px}}
 @media (max-height:480px){
   .skarm{padding-top:calc(var(--t) + 12px);padding-bottom:calc(var(--b) + 14px)}
@@ -94,8 +99,10 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
   .kort>div{padding:16px 20px;gap:10px;max-width:560px}#slut .sol svg{width:54px;height:54px}#trumma{width:104px;height:104px;font-size:20px}
 }
 #meny .hoger{display:grid;gap:18px}
-#meny .kn{padding:8px 17px;font-size:18px}
+#meny .kn{padding:8px 14px;font-size:18px}
 @media (max-width:800px){#meny .rad{gap:8px}#meny .kn{padding:8px 12px;font-size:16px}}
+#meny{padding-top:calc(var(--t) + 58px)}
+@media (max-height:480px){#meny{padding-top:calc(var(--t) + 48px)}}
 @media (prefers-reduced-motion:reduce){#slut .sol .pa{animation:none}}
 </style>
 </head>
@@ -117,6 +124,7 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
     <div class="rad">
       <label class="kn tunn">Egen låt<input type="file" id="fil" accept="audio/*,.mp3,.m4a,.aac,.wav"></label>
       <button class="kn tunn" id="tillKalib">Ställ in takten</button>
+      <button class="kn tunn" id="tillOm">Om musiken</button>
       <a class="kn tunn" href="../" style="text-decoration:none">Fler spel</a>
     </div>
   </div>
@@ -151,6 +159,14 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
   <button id="trumma">Tryck!</button>
   <div class="stega"><button id="minus" aria-label="Mindre">−</button><span id="kalibVarde"></span><button id="plus" aria-label="Mer">+</button></div>
   <div class="rad"><button class="kn ljus tillMeny">Klar</button></div>
+</div></section>
+
+<section class="skarm kort" id="om" hidden><div>
+  <h2>Om musiken</h2>
+  <div id="omLista"></div>
+  <p class="lic">Låtarna är omgjorda till mindre filer. Licens: <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons By Attribution 4.0</a></p>
+  <p class="lic">De andra låtarna är gjorda för spelet. Blinka lilla stjärna är en gammal melodi.</p>
+  <button class="kn ljus tillMeny">Tillbaka</button>
 </div></section>
 
 <section class="skarm kort" id="fel" hidden><div>
@@ -249,7 +265,7 @@ async function hamta(lat, steg){
 
 /* ---------- Skärmar ---------- */
 let lage = 'meny';
-const skarmar = ['meny', 'laddar', 'redo', 'paus', 'slut', 'kalib', 'fel'];
+const skarmar = ['meny', 'laddar', 'redo', 'paus', 'slut', 'kalib', 'om', 'fel'];
 function visa(n){ lage = n; skarmar.forEach(s => { $(s).hidden = s !== n; }); $('hud').hidden = n !== 'spel'; }
 const DROPP = f => `<svg viewBox="0 0 30 40"><path d="M15 2C20 12 28 18 28 26a13 12.5 0 0 1-26 0C2 18 10 12 15 2z" fill="${f}"/></svg>`;
 const SOL = pa => { let s = ''; for(let i = 0; i < 8; i++) s += `<rect x="28.5" y="3" width="7" height="12" rx="3.5" transform="rotate(${i * 45} 32 32)"/>`;
@@ -266,6 +282,8 @@ function ritaMeny(){
     b.addEventListener('click', () => valjLat(l)); box.appendChild(b);
   });
 }
+$('omLista').innerHTML = Latar.filter(l => l.av).map(l => `<p><b>${l.namn}</b><br>${l.av}</p>`).join('');
+$('tillOm').addEventListener('click', () => visa('om'));
 $('grader').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ spar.grad = b.dataset.g; spara(); ritaMeny(); } });
 
 let jobb = 0;

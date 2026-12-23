@@ -195,8 +195,13 @@
   }
 
   root.Latar = [
-    {id:'blinka', namn:'Blinka lilla stjärna', info:'Lugn', av:'Traditionell melodi', gor:blinka},
-    {id:'polhopp', namn:'Pölhopp', info:'Studsig', av:'', gor:polhopp},
-    {id:'askvader', namn:'Åskväder', info:'Snabb', av:'', gor:askvader}
+    // av = vem som gjort en inspelad låt. Den visas under "Om musiken", det kräver licensen (CC BY 4.0).
+    {id:'blinka', namn:'Blinka lilla stjärna', info:'Lugn', gor:blinka},
+    {id:'jim', namn:'Sing Along with Jim', info:'Glad trumpet', av:'Kevin MacLeod (incompetech.com)', fil:'latar/sing-along-with-jim.mp3'},
+    {id:'monday', namn:'Cheery Monday', info:'Handklapp och piano', av:'Kevin MacLeod (incompetech.com)', fil:'latar/cheery-monday.mp3'},
+    {id:'duck', namn:'Fluffing a Duck', info:'Tokig', av:'Kevin MacLeod (incompetech.com)', fil:'latar/fluffing-a-duck.mp3'},
+    {id:'forward', namn:'Move Forward', info:'Som ett tv-spel', av:'Kevin MacLeod (incompetech.com)', fil:'latar/move-forward.mp3'},
+    {id:'polhopp', namn:'Pölhopp', info:'Studsig', gor:polhopp},
+    {id:'askvader', namn:'Åskväder', info:'Snabb', gor:askvader}
   ];
 })(typeof window !== 'undefined' ? window : module.exports);
