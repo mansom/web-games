@@ -1,7 +1,8 @@
 # Taktdropp
 
-Ett musikspel. Färgade regndroppar faller i takt med musiken, och man trycker när de landar i hinken,
-stöveln, vattenkannan eller koppen. Ju fler man fångar, desto finare blir vädret. Man kan inte förlora.
+Ett musikspel. Färgade regndroppar faller i takt med musiken, och man trycker när de når linjen lite under
+mitten av skärmen. Då faller de ner i burken eller hinken. Ju fler man fångar, desto finare blir vädret.
+Man kan inte förlora.
 
 **Spela melodin** är som ett piano. Sex glasburkar har varsin ton, låga till vänster och höga till höger.
 Kompet spelar av sig själv, men melodin hörs när man trycker. Långa toner håller man kvar.

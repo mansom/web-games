@@ -199,9 +199,9 @@ try{ Object.assign(spar, JSON.parse(localStorage.getItem(NYCKEL)) || {}); }catch
 const spara = () => { try{ localStorage.setItem(NYCKEL, JSON.stringify(spar)); }catch(e){} };
 
 const GRADER = [
-  {id:'dugg', namn:'Duggregn', mitt:.09, ok:.2, fall:2.3},
-  {id:'regn', namn:'Regn', mitt:.065, ok:.15, fall:1.9},
-  {id:'os', namn:'Ösregn', mitt:.05, ok:.115, fall:1.5}
+  {id:'dugg', namn:'Duggregn', mitt:.09, ok:.2, fall:2},
+  {id:'regn', namn:'Regn', mitt:.065, ok:.15, fall:1.6},
+  {id:'os', namn:'Ösregn', mitt:.05, ok:.115, fall:1.25}
 ];
 const gradInfo = () => GRADER.find(g => g.id === spar.grad) || GRADER[0];
 
@@ -344,7 +344,7 @@ function startaSpel(lat, d){
     slutTid:Math.min(d.buf.duration, B.noter[B.noter.length - 1].t + 3), tryck:noll(-9), studs:noll(-9), vatten:noll(0)};
   // kommer ljudet för sent (Bluetooth) spelar melodin sig själv, annars skulle tonerna halka efter
   if(P){ S.sjalv = drojning() + spar.offset / 1000 > .09 ? P.noter.concat(P.sjalv).sort((a, b) => a.t - b.t) : P.sjalv; S.egnaToner = S.sjalv === P.sjalv; }
-  stank.length = 0; ord.length = 0; ringar.length = 0;
+  stank.length = 0; ord.length = 0; fallna.length = 0; ringar.length = 0;
   layout(); visa('spel');
   spelare.starta(d.buf, Math.min(-1, B.noter[0].t - g.fall - .8), P && KOMP);
 }
@@ -359,11 +359,16 @@ function tryck(bana, tid){
   for(let i = S.forst; i < S.noter.length; i++){ const q = S.noter[i]; if(q.t - tid > S.g.ok) break; if(!q.lage && q.bana === bana && Math.abs(q.t - tid) <= S.g.ok){ n = q; break; } }
   const ton = S.piano && S.egnaToner ? spelaTon(bana, 0, n ? TON : TON * .6) : null;
   slapp(bana); S.ner[bana] = {n, ton};
-  if(!n){ if(S.g.id !== 'dugg') S.rad = 0; return; }
+  if(!n){
+    // nästan: säg om det var för tidigt eller för sent
+    let nara = null; for(let i = S.forst; i < S.noter.length && S.noter[i].t < tid + .5; i++){ const q = S.noter[i]; if(q.bana === bana && q.lage !== 1 && Math.abs(q.t - tid) < .5 && (!nara || Math.abs(q.t - tid) < Math.abs(nara.t - tid))) nara = q; }
+    if(nara) sag(bana, nara.t > tid ? 'För tidigt' : 'För sent', false, nara.t < tid);
+    if(S.g.id !== 'dugg') S.rad = 0; return;
+  }
   const mitt = Math.abs(n.t - tid) <= S.g.mitt;
   n.lage = 1; S.fangade++; S.rad++; S.langst = Math.max(S.langst, S.rad); S.vatten[bana] = Math.min(1, S.vatten[bana] + 5 / S.noter.length);
   if(n.hall) n.haller = true;
-  S.studs[bana] = nuSek(); plask(bana, mitt);
+  plask(bana, mitt, n.t - tid);
 }
 /* Fingret lyfts: tonen dämpas som på ett piano, men klingar alltid en liten stund */
 function slapp(bana){
@@ -381,7 +386,7 @@ function slut(){
   $('slutSol').innerHTML = solar(sol);
   $('slutRubrik').textContent = ['Bra kämpat!', 'Solen tittar fram!', 'Vilket fint väder!', 'Strålande sol!'][sol];
   $('slutProc').textContent = `${S.fangade} av ${S.noter.length} droppar`;
-  $('slutText').textContent = S.langst > 4 ? `Som mest ${S.langst} i rad` : 'Tryck precis när droppen landar';
+  $('slutText').textContent = S.langst > 4 ? `Som mest ${S.langst} i rad` : 'Tryck när droppen är på linjen';
   visa('slut');
 }
 
@@ -454,22 +459,27 @@ function layout(){
   const n = S ? S.banor : 4, bred = Math.min(b - 12, h * (n > 4 ? 1.4 : 1.15), n > 4 ? 1000 : 860);
   Y.b = b; Y.h = h; Y.lb = bred / n; Y.x = (b - bred) / 2; Y.s = Math.min(Y.lb * (n > 4 ? 1.02 : .8), h * .2, 150);
   Y.mark = h - parseFloat(st.paddingBottom) - Math.max(10, h * .02); Y.mal = Y.mark - Y.s * .98; Y.topp = parseFloat(st.paddingTop) + 40;
+  Y.r = Math.min(Y.s * .235, 34); Y.linje = Math.min(h * .6, Y.mal - Y.r * 2.2); // linjen där man trycker, lite under mitten
 }
 window.addEventListener('resize', layout);
 const bx = i => Y.x + Y.lb * (i + .5);
 const mix = (a, b, t) => { const p = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)) + ')'; };
 const mjuk = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function plask(b, mitt){
-  const x = bx(b), n = mitt ? 11 : 6, s = Y.s;
-  for(let i = 0; i < n; i++) stank.push({x, y:Y.mal, vx:(Math.random() - .5) * s * 3.4, vy:-s * (1.8 + Math.random() * 2.2), r:s * (.03 + Math.random() * .035), f:S.farg[b][i % 2 ? 2 : 0], t:0});
-  ringar.push({b, t:0, mitt});
-  ord.push({b, t:0, txt:mitt ? 'Mitt i!' : 'Bra!', mitt});
+const sag = (b, txt, mitt, under) => ord.push({b, t:0, txt, mitt, under});
+const fallna = []; // fångade droppar på väg ner i burken
+function plask(b, mitt, kvar){ // kvar = sekunder till exakt rätt, minus om det var för sent
+  const x = bx(b), n = mitt ? 11 : 6, s = Y.s, y = yVid(kvar);
+  for(let i = 0; i < n; i++) stank.push({x, y, vx:(Math.random() - .5) * s * 3.4, vy:-s * (1.2 + Math.random() * 2), r:s * (.03 + Math.random() * .035), f:S.farg[b][i % 2 ? 2 : 0], t:0});
+  ringar.push({b, t:0, mitt}); fallna.push({b, y, t:0});
+  sag(b, mitt ? 'Mitt i!' : kvar > 0 ? 'Lite tidigt' : 'Lite sent', mitt, !mitt && kvar < 0);
 }
+/* Var på skärmen en droppe är när det är så här många sekunder kvar till linjen. Den får fart när den faller. */
+function yVid(kvar){ const p = 1 - kvar / S.g.fall; return Y.topp + (Y.linje - Y.topp) * (p <= 0 ? 0 : p < 1 ? Math.pow(p, 1.35) : 1 + (p - 1) * 1.35); }
+const droppform = (x, y, r) => { c.beginPath(); c.moveTo(x, y - r * 1.4); c.bezierCurveTo(x + r * .45, y - r * .5, x + r, y, x + r, y + r * .5); c.arc(x, y + r * .5, r, 0, Math.PI); c.bezierCurveTo(x - r, y, x - r * .45, y - r * .5, x, y - r * 1.4); c.closePath(); };
 function droppe(x, y, r, f, a){
-  c.globalAlpha = a; c.fillStyle = f[0]; c.strokeStyle = '#fff6e0'; c.lineWidth = r * .16; c.beginPath(); c.moveTo(x, y - r * 1.75);
-  c.bezierCurveTo(x + r * .45, y - r * .85, x + r, y - r * .35, x + r, y + r * .15); c.arc(x, y + r * .15, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * .35, x - r * .45, y - r * .85, x, y - r * 1.75);
-  c.closePath(); c.fill(); c.stroke(); c.fillStyle = f[2]; c.beginPath(); c.ellipse(x - r * .4, y + r * .2, r * .17, r * .34, .35, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.globalAlpha = a; c.fillStyle = f[0]; c.strokeStyle = '#fff6e0'; c.lineWidth = r * .16; droppform(x, y, r); c.fill(); c.stroke();
+  c.fillStyle = f[2]; c.beginPath(); c.ellipse(x - r * .4, y + r * .55, r * .17, r * .34, .35, 0, 7); c.fill(); c.globalAlpha = 1;
 }
 function moln(x, y, s, f){ c.fillStyle = f; c.beginPath(); c.arc(x - s * .55, y, s * .36, 0, 7); c.arc(x - s * .12, y - s * .2, s * .48, 0, 7); c.arc(x + s * .42, y - s * .04, s * .4, 0, 7); c.fill(); c.beginPath(); c.rect(x - s * .55, y - s * .05, s * .97, s * .41); c.fill(); }
 
@@ -546,8 +556,7 @@ function spelplan(dt, nu){
   const t = lage === 'spel' ? spelare.tid() : S.tid, g = S.g; if(lage === 'spel') S.tid = t;
   const slag = S.d.an.slag; while(S.slagNr < slag.length - 1 && slag[S.slagNr + 1] <= t) S.slagNr++; while(S.slagNr > 0 && slag[S.slagNr] > t) S.slagNr--;
   const puls = lugn || t < slag[0] ? 0 : Math.max(0, 1 - (t - slag[S.slagNr]) / .3);
-  // dropparna får fart när de faller, som riktigt regn
-  const hojd = Y.mal - Y.topp, r = Math.min(Y.s * .235, 34), yVid = kvar => { const p = 1 - kvar / g.fall; return Y.topp + hojd * (p <= 0 ? 0 : p < 1 ? Math.pow(p, 1.35) : 1 + (p - 1) * 1.35); };
+  const r = Y.r;
   if(S.piano && lage === 'spel'){ // melodins andra toner spelas av sig själva
     const nuLjud = ac.currentTime - spelare.noll;
     while(S.sjalvNr < S.sjalv.length && S.sjalv[S.sjalvNr].t < nuLjud + .15){ const o = S.sjalv[S.sjalvNr++]; if(o.t > nuLjud - .05) spelaTon(o.bana, spelare.noll + o.t, S.egnaToner ? TON * .7 : TON).slapp(spelare.noll + o.t + Math.max(.3, o.langd)); }
@@ -558,7 +567,12 @@ function spelplan(dt, nu){
   }
   for(let i = 0; i < S.banor; i++){
     sak(i, nu, puls);
-    const w = Y.s * (.5 + puls * .035); c.strokeStyle = '#fff6e0'; c.lineWidth = 3; c.globalAlpha = .55 + puls * .45; c.beginPath(); c.ellipse(bx(i), Y.mal, w, w * .3, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+  }
+  if(lage !== 'slut'){ // linjen: ett ljusare fält där trycket räknas, och en tom droppe att fylla i varje bana
+    const x0 = Y.x, b0 = Y.lb * S.banor, y1 = yVid(g.ok), y2 = yVid(-g.ok);
+    c.fillStyle = '#fff6e01c'; c.beginPath(); c.rect(x0, y1, b0, y2 - y1); c.fill();
+    c.strokeStyle = '#fff6e0'; c.lineCap = 'round'; c.lineWidth = 4 + puls * 2; c.globalAlpha = .75 + puls * .25; c.beginPath(); c.moveTo(x0 + 4, Y.linje); c.lineTo(x0 + b0 - 4, Y.linje); c.stroke(); c.globalAlpha = 1;
+    for(let i = 0; i < S.banor; i++){ const q = nu - S.tryck[i], z = r * (1.12 + puls * .05 - (q < .12 ? .1 * (1 - q / .12) : 0)); c.lineJoin = 'round'; droppform(bx(i), Y.linje, z); c.fillStyle = '#1b3644'; c.fill(); c.strokeStyle = '#fff6e0'; c.lineWidth = 6; c.stroke(); c.strokeStyle = S.farg[i][0]; c.lineWidth = 3; c.stroke(); }
   }
   while(S.forst < S.noter.length && S.noter[S.forst].t + S.noter[S.forst].hall < t - 1) S.forst++;
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -569,26 +583,30 @@ function spelplan(dt, nu){
     if(lage === 'spel' && !n.lage && t - n.t > g.ok){ n.lage = 2; S.rad = 0; }
     if(lage === 'slut') continue;
     if(n.hall && n.lage !== 2){ // lång ton: en stråle efter droppen
-      const upp = yVid(n.t + n.hall - t), ner = n.lage === 1 ? Y.mal : yVid(n.t - t), klar = t >= n.t + n.hall;
-      if(n.haller && klar){ n.haller = false; ord.push({b:n.bana, t:0, txt:'Fint!', mitt:true}); ringar.push({b:n.bana, t:0, mitt:true}); }
+      const upp = yVid(n.t + n.hall - t), ner = n.lage === 1 ? Y.linje : yVid(n.t - t), klar = t >= n.t + n.hall;
+      if(n.haller && klar){ n.haller = false; sag(n.bana, 'Fint!', true, false); ringar.push({b:n.bana, t:0, mitt:true}); }
       if(!klar && ner - upp > 2 && (n.lage === 0 || n.haller)){
         const w = r * (n.haller ? .8 + (lugn ? 0 : Math.sin(nu * 30) * .06) : .66), f = S.farg[n.bana]; c.lineCap = 'round'; c.strokeStyle = '#fff6e0'; c.lineWidth = w * 2 + 5; c.beginPath(); c.moveTo(bx(n.bana), upp + w); c.lineTo(bx(n.bana), Math.max(upp + w, ner - (n.lage ? 0 : r))); c.stroke();
         c.strokeStyle = f[n.haller ? 0 : 2]; c.lineWidth = w * 2; c.stroke();
+        if(n.haller){ S.studs[n.bana] = Math.max(S.studs[n.bana], nu - .3); c.lineCap = 'butt'; c.lineWidth = w * .8; c.beginPath(); c.moveTo(bx(n.bana), Y.linje); c.lineTo(bx(n.bana), Y.mal); c.stroke(); }
         if(n.haller && Math.random() < dt * 40) stank.push({x:bx(n.bana), y:Y.mal, vx:(Math.random() - .5) * Y.s * 3, vy:-Y.s * (1 + Math.random() * 1.6), r:Y.s * .035, f:f[2], t:0});
       }
     }
     if(n.lage === 1) continue;
     const y = yVid(n.t - t), a = Math.min(1, (y - Y.topp) / 30 + .2);
-    if(n.lage === 2 || y > Y.mal + r){ // missad: rinner förbi och försvinner
-      const m = 1 - (t - n.t) / .55; if(m > 0) droppe(bx(n.bana), Math.min(y, Y.mark - r), r * (.6 + .4 * m), ['#9fb6c0', '', '#d5e2e8'], m * .8);
-    } else droppe(bx(n.bana), y - r * .3, r, S.farg[n.bana], a);
+    if(n.lage === 2){ // missad: rinner förbi och försvinner
+      const m = 1 - (t - n.t) / .7; if(m > 0) droppe(bx(n.bana), Math.min(y, Y.mark - r), r * (.6 + .4 * m), ['#9fb6c0', '', '#d5e2e8'], m * .8);
+    } else droppe(bx(n.bana), y, r, S.farg[n.bana], a);
   }
   // plask, ringar och ord
-  for(let i = ringar.length - 1; i >= 0; i--){ const o = ringar[i]; o.t += dt; const q = o.t / .4; if(q >= 1){ ringar.splice(i, 1); continue; } c.strokeStyle = o.mitt ? '#fff6e0' : S.farg[o.b][2]; c.globalAlpha = 1 - q; c.lineWidth = (o.mitt ? 8 : 4) * (1 - q) + 1; const w = Y.s * (.5 + q * .4); c.beginPath(); c.ellipse(bx(o.b), Y.mal, w, w * .3, 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
+  for(let i = fallna.length - 1; i >= 0; i--){ const o = fallna[i]; o.t += dt; const q = o.t / .22;
+    if(q >= 1){ fallna.splice(i, 1); S.studs[o.b] = nu; for(let k = 0; k < 5; k++) stank.push({x:bx(o.b), y:Y.mal, vx:(Math.random() - .5) * Y.s * 2.6, vy:-Y.s * (1 + Math.random() * 1.4), r:Y.s * .035, f:S.farg[o.b][k % 2 ? 2 : 0], t:0}); continue; }
+    droppe(bx(o.b), o.y + (Y.mal - o.y) * q * q, r * (1 - q * .45), S.farg[o.b], 1); }
+  for(let i = ringar.length - 1; i >= 0; i--){ const o = ringar[i]; o.t += dt; const q = o.t / .4; if(q >= 1){ ringar.splice(i, 1); continue; } c.strokeStyle = o.mitt ? '#fff6e0' : S.farg[o.b][2]; c.globalAlpha = 1 - q; c.lineWidth = (o.mitt ? 8 : 4) * (1 - q) + 1; c.beginPath(); c.arc(bx(o.b), Y.linje, r * (1.5 + q * 1.4), 0, 7); c.stroke(); c.globalAlpha = 1; }
   for(let i = stank.length - 1; i >= 0; i--){ const o = stank[i]; o.t += dt; if(o.t > .6){ stank.splice(i, 1); continue; } o.vy += Y.s * 11 * dt; o.x += o.vx * dt; o.y += o.vy * dt; c.globalAlpha = 1 - o.t / .6; c.fillStyle = o.f; c.beginPath(); c.arc(o.x, o.y, o.r, 0, 7); c.fill(); c.globalAlpha = 1; }
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  for(let i = ord.length - 1; i >= 0; i--){ const o = ord[i]; o.t += dt; if(o.t > .55 || ord.some((p, j) => j > i && p.b === o.b)){ ord.splice(i, 1); continue; } const q = o.t / .55, z = Y.s * (o.mitt ? .24 : .19); c.font = `800 ${z}px Grandstander,sans-serif`; c.globalAlpha = Math.min(1, (1 - q) * 2); text(o.txt, bx(o.b), Y.mal - Y.s * (.42 + (lugn ? 0 : q * .25)), z); c.globalAlpha = 1; }
-  if(t < S.noter[0].t - g.fall * .7 && lage === 'spel'){ const z = Math.min(48, Y.b * .1); c.font = `800 ${z}px Grandstander,sans-serif`; text('Gör dig redo!', Y.b / 2, Y.h * .42, z); }
+  for(let i = ord.length - 1; i >= 0; i--){ const o = ord[i]; o.t += dt; if(o.t > .7 || ord.some((p, j) => j > i && p.b === o.b)){ ord.splice(i, 1); continue; } const q = o.t / .7, z = Math.max(13, Y.s * (o.mitt ? .24 : .19)); c.font = `800 ${z}px Grandstander,sans-serif`; c.globalAlpha = Math.min(1, (1 - q) * 2); text(o.txt, bx(o.b), Y.linje + (o.under ? 1 : -1) * (r * 2.3 + (lugn ? 0 : q * Y.s * .15)), z); c.globalAlpha = 1; }
+  if(t < S.noter[0].t - g.fall * .7 && lage === 'spel'){ const z = Math.min(48, Y.b * .1); c.font = `800 ${z}px Grandstander,sans-serif`; text('Gör dig redo!', Y.b / 2, Y.h * .32, z); }
   $('framsteg').firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, t / S.slutTid))})`;
   if(lage === 'spel'){
     if(t > S.slutTid - 1.2 && !S.tonar){ S.tonar = true; const v = spelare.vol.gain, n = ac.currentTime; v.cancelScheduledValues(n); v.setValueAtTime(spelare.niva, n); v.linearRampToValueAtTime(.0001, n + 1.2); }
