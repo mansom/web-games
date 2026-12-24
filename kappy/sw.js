@@ -1,7 +1,7 @@
 /* Gör att spelen kan installeras och fungerar utan internet.
    Hämtar alltid från nätet först, så att nya versioner syns direkt,
    och använder sparade kopior bara när nätet inte svarar. */
-const CACHE = 'kappy-v4';
+const CACHE = 'kappy-v5';
 const FILES = ['./', 'index.html', 'frukt.html', 'pizza.html', 'smink.html', 'harstudio.html', 'shared.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

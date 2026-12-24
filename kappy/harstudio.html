@@ -304,12 +304,14 @@ const CAPES = ['#8a5cf6','#ff6fae','#22c3c3','#3a7bff','#ff8a1f','#3fc25a'];
 function makeCustomer(n){
   const R = rng(n*9973 + 7);
   let kind;
-  if(n === 3 || (n > 3 && n % 7 === 3)) kind = 'kappy';
+  // farmor kommer så fort hon kan första gången, sedan var sjätte kund
+  if(n > 1 && (!S.farmor || (n > S.farmor && (n - S.farmor) % 6 === 0))) kind = 'farmor';
+  else if(n === 3 || (n > 3 && n % 7 === 3)) kind = 'kappy';
   else if(n > 4 && n % 5 === 0) kind = (n/5) % 2 ? 'lion' : 'alpaca';
   else if(n === 1) kind = 'girl';
   else if(n === 2) kind = 'boy';
   else kind = (n % 2 ? 'girl' : 'boy'), (R() < .25 && (kind = kind === 'girl' ? 'boy' : 'girl'));
-  const c = {n, kind, free: n >= 4 && n % 4 === 0};
+  const c = {n, kind, free: n >= 4 && n % 4 === 0 && !(kind === 'farmor' && !S.farmor)};
   if(kind === 'girl' || kind === 'boy'){
     const g = kind === 'girl', r = R();
     c.name = g ? GIRLS[(n*5 + 3) % GIRLS.length] : BOYS[(n*7 + 1) % BOYS.length];
@@ -321,6 +323,7 @@ function makeCustomer(n){
     c.cape = CAPES[Math.floor(R()*CAPES.length)];
     if(n === 1){ c.len = 'long'; c.tex = .05; c.fringe = true; c.hair = '#6e4223'; c.skin = SKIN[1]; c.cape = '#8a5cf6'; }
     if(n === 2){ c.len = 'short'; c.tex = .1; c.fringe = false; c.hair = '#3b2416'; c.skin = SKIN[3]; c.cape = '#22c3c3'; }
+  } else if(kind === 'farmor'){ c.name = 'Farmor'; c.skin = SKIN[0]; c.hair = '#cfcdd6'; c.tex = .15; c.len = 'medium'; c.fringe = true; c.cape = '#22c3c3';
   } else if(kind === 'kappy'){ c.name = Kappy.name(); c.hair = '#7a4424'; c.tex = .25; c.len = 'tuft'; }
   else if(kind === 'lion'){ c.name = 'Leo'; c.hair = '#e0892a'; c.tex = .3; c.len = 'mane'; c.cape = '#3fc25a'; }
   else { c.name = 'Alva'; c.hair = '#f3e3c8'; c.tex = .9; c.len = 'wool'; c.cape = '#ff6fae'; }
@@ -335,6 +338,7 @@ function cutSpec(c, R){
 function styleFor(c){ return c.len === 'short' ? 'spretigt' : c.tex >= .5 ? 'rakt' : 'lockigt'; }
 function makeWish(c, n, R){
   const decoKeys = Object.keys(DECO);
+  if(c.kind === 'farmor' && !S.farmor) return {color:7, style:'lockigt', deco:'flower'};
   if(n === 1) return {color:0, deco:'diadem'};
   if(n === 2) return {cut:cutSpec(c, R), style:'spretigt'};
   if(n === 3) return {color:7, deco:'bow'};
@@ -351,8 +355,8 @@ function makeWish(c, n, R){
   return w;
 }
 function wishText(c){
-  const w = c.wish;
-  if(!w) return `Hej! Jag heter <b>${c.name}</b>. Du får bestämma! Gör mig jättefin.`;
+  const w = c.wish, hi = c.kind === 'farmor' ? 'Hej hej! Nu är <b>farmor</b> här.' : `Hej! Jag heter <b>${c.name}</b>.`;
+  if(!w) return `${hi} Du får bestämma! Gör mig jättefin.`;
   const adj = [];
   if(w.cut) adj.push('kortare');
   if(w.color != null) adj.push(DYES[w.color].adj);
@@ -363,7 +367,7 @@ function wishText(c){
     t = `Jag vill ha ${a} ${c.len === 'mane' ? 'man' : c.len === 'wool' ? 'ull' : c.len === 'tuft' ? 'tofs' : 'hår'}`;
     if(w.deco) t += ` med ${DECO[w.deco].wish.replace(' i håret','')}`;
   } else t = `Jag vill ha ${DECO[w.deco].wish}`;
-  return `Hej! Jag heter <b>${c.name}</b>. ${t}!`;
+  return `${hi} ${t}!`;
 }
 function wishChips(c, res){
   const w = c.wish;
@@ -381,6 +385,10 @@ function styleIcon(s){
 }
 
 /* ---------------- kunden ritas ---------------- */
+// farmors skrattrynkor och glasögon
+const GRANNY = sd => `<g stroke="${sd}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".8"><path d="M-74 4l-9-5M-75 14h-10M74 4l9-5M75 14h10M-33 52q-8 8-5 18M33 52q8 8 5 18"/></g>
+  <g fill="#ffffff30" stroke="#c23a78" stroke-width="5.5"><circle cx="-40" cy="14" r="27"/><circle cx="40" cy="14" r="27"/><path d="M-13 11q13-9 26 0M-67 10l-24-6M67 10l24-6" fill="none" stroke-linecap="round"/></g>
+  <path d="M-54 2q5-7 12-8M26 2q5-7 12-8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`;
 function faceSVG(c){
   const sk = c.skin, sd = shade(sk, -.18), br = shade(c.hair, -.25);
   return `<ellipse cx="0" cy="6" rx="97" ry="108" fill="${sk}"/>
@@ -391,7 +399,7 @@ function faceSVG(c){
   <path d="M-7 40q7 6 14 0" stroke="${sd}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <ellipse cx="-62" cy="46" rx="14" ry="9" fill="#ff7f86" opacity=".35"/><ellipse cx="62" cy="46" rx="14" ry="9" fill="#ff7f86" opacity=".35"/>
   <g class="k-mouth"><path d="M-22 62q22 20 44 0" stroke="#7a3328" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>
-  <g class="k-open"><path d="M-24 60q24 34 48 0z" fill="#7a2626"/><path d="M-14 76q14 9 28 0" stroke="#ff8a8a" stroke-width="7" stroke-linecap="round"/></g>`;
+  <g class="k-open"><path d="M-24 60q24 34 48 0z" fill="#7a2626"/><path d="M-14 76q14 9 28 0" stroke="#ff8a8a" stroke-width="7" stroke-linecap="round"/></g>${c.kind === 'farmor' ? GRANNY(sd) : ''}`;
 }
 function eyes(dx, y, r){
   return `<g class="k-eyes"><ellipse cx="${-dx}" cy="${y}" rx="${r}" ry="${r*1.15}" fill="#2b1a10"/><ellipse cx="${dx}" cy="${y}" rx="${r}" ry="${r*1.15}" fill="#2b1a10"/><circle cx="${-dx+3}" cy="${y-4}" r="${r*.36}" fill="#fff"/><circle cx="${dx+3}" cy="${y-4}" r="${r*.36}" fill="#fff"/></g>
@@ -406,7 +414,7 @@ function capePath(col){
 function drawCustomer(){
   const c = C, back = [], head = [];
   back.push(`<circle cx="0" cy="-30" r="244" fill="#eef8ff" stroke="#f3c75a" stroke-width="14"/><circle cx="0" cy="-30" r="244" fill="none" stroke="#fff" stroke-width="4" opacity=".7"/><path d="M-150-190q40-30 90-36" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".8"/>`);
-  if(c.kind === 'girl' || c.kind === 'boy'){
+  if(c.skin){
     back.push(`<rect x="-36" y="70" width="72" height="110" rx="22" fill="${shade(c.skin,-.1)}"/>`);
     back.push(capePath(c.cape));
     back.push(`<circle cx="-99" cy="22" r="18" fill="${c.skin}"/><circle cx="99" cy="22" r="18" fill="${c.skin}"/><circle cx="-100" cy="22" r="8" fill="${shade(c.skin,-.15)}"/><circle cx="100" cy="22" r="8" fill="${shade(c.skin,-.15)}"/>`);
@@ -1097,9 +1105,9 @@ function finale(){
   const st = !C.wish ? 3 : miss === 0 ? 3 : miss === 1 ? 2 : 1;
   HAIR.shine = Math.max(HAIR.shine, .7); need = true;
   shineSweep(); face('happy open'); SND.win(); confetti();
-  csay(!C.wish ? 'Wow! Jag älskar det! Tack!' : miss === 0 ? 'Wow! Precis som jag ville ha det!' : 'Åh, så fint! Inte riktigt som jag önskade, men jag gillar det!', 3200);
+  csay(C.kind === 'farmor' && miss === 0 ? 'Åh, vad fin jag blev! Tack, mina älsklingar!' : !C.wish ? 'Wow! Jag älskar det! Tack!' : miss === 0 ? 'Wow! Precis som jag ville ha det!' : 'Åh, så fint! Inte riktigt som jag önskade, men jag gillar det!', 3200);
   mood('happy', 2000); say(miss === 0 ? 'Vi är riktigt bra frisörer!' : 'Bra jobbat!', 2600);
-  S.stars += st; const done = S.n; S.n++; save();
+  S.stars += st; if(C.kind === 'farmor') S.farmor = S.n; S.n++; save();
   setSteps(); $('steps').querySelectorAll('span').forEach(s => s.className = 'ok');
   setTimeout(() => {
     $('winT').textContent = st === 3 ? (C.wish ? 'Perfekt frisyr!' : 'Så snyggt!') : 'Så fint!';
@@ -1140,7 +1148,7 @@ function startCustomer(){
     face('happy', 900); Kappy.squeak();
     csay(wishText(C), 5200);
     busy = false; nextStep();
-    setTimeout(() => { mood('happy'); say(C.kind === 'kappy' ? 'Oj, det är ju jag! Nu får du fixa min tofs.' : `Välkommen ${C.name}! Först tvättar vi håret.`, 3200); }, 900);
+    setTimeout(() => { mood('happy'); say(C.kind === 'kappy' ? 'Oj, det är ju jag! Nu får du fixa min tofs.' : C.kind === 'farmor' ? 'Hurra, farmor är här! Välkommen! Först tvättar vi håret.' : `Välkommen ${C.name}! Först tvättar vi håret.`, 3200); }, 900);
   }, 700);
   updateUI();
 }
@@ -1187,6 +1195,7 @@ if(window.ResizeObserver) new ResizeObserver(relayout).observe(stage);
 layout();
 C = makeCustomer(S.n); buildHair(); drawCustomer();
 updateUI();
+if(C.kind === 'farmor') $('playB').textContent = 'Ta emot farmor!';
 requestAnimationFrame(loop);
 })();
 </script>
