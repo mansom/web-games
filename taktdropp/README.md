@@ -18,6 +18,7 @@ På dator spelar man med S, D, F, J, K och L i pianolåtarna, och med D, F, J oc
 - `latar.js`: listan med låtar, och de låtar som är gjorda i kod
 - `latar/`: inspelade låtar
 - `analys.js`: hittar takten i en låt och gör banan
+- `manifest.webmanifest`, `sw.js`, `icons/`: gör att spelet kan läggas på hemskärmen och spelas utan internet
 
 ## Lägga till en ljudfil
 
@@ -26,6 +27,8 @@ Lägg filen i mappen `latar/` och en rad i listan sist i `latar.js`:
 ```js
 {id:'min-lat', namn:'Min låt', info:'Glad', av:'Vem som gjort den', fil:'latar/min-lat.mp3'}
 ```
+
+Lägg också till filen i `FILES` i `sw.js`, så att den fungerar utan internet.
 
 Banan görs av sig själv när låten spelas. Använd bara låtar med fri licens (CC0 eller CC BY), och skriv upp dem här:
 

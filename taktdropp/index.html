@@ -10,6 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Taktdropp">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#24404f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet">
@@ -168,6 +171,7 @@ h2{margin:0;font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.05}
   <div id="omLista"></div>
   <p class="lic">Låtarna är omgjorda till mindre filer. Licens: <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons By Attribution 4.0</a></p>
   <p class="lic">De andra låtarna är gjorda för spelet. Blinka lilla stjärna är en gammal melodi.</p>
+  <p class="lic" id="teknik"></p>
   <button class="kn ljus tillMeny">Tillbaka</button>
 </div></section>
 
@@ -211,7 +215,8 @@ function lasUpp(){ // iPad kräver ett tryck innan ljud får spelas
   if(!ac){
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} // spela även om ringljudet är avstängt
     const C = window.AudioContext || window.webkitAudioContext; ac = new C();
-    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+    ljudfrekvens(ac.sampleRate); // gör ljudet i samma frekvens som enheten
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, ac.sampleRate); s.connect(ac.destination); s.start(0);
   }
   if(ac.state !== 'running') ac.resume();
 }
@@ -243,7 +248,7 @@ const spelare = {
 };
 
 /* ---------- Piano ---------- */
-const pianoljud = {}, KOMP = .55, TON = .38; // kompet lite svagare, så att melodin hörs
+const pianoljud = {}, KOMP = .52, TON = .24; // tillsammans under 1, annars förvrängs ljudet
 function pianobuffert(namn){
   if(!pianoljud[namn]){ const p = pianoton(namn), b = ac.createBuffer(1, p.ljud.length, p.sr); b.copyToChannel(p.ljud, 0); pianoljud[namn] = b; }
   return pianoljud[namn];
@@ -261,6 +266,12 @@ const tystaPiano = () => { klingar.forEach(t => t.tyst()); klingar.clear(); };
 let egen = null, laddad = null; // bara en låt i minnet åt gången
 const analyser = {};
 const avkoda = data => new Promise((ok, nej) => { const p = ac.decodeAudioData(data, ok, nej); if(p && p.catch) p.catch(nej); });
+/* Inspelade låtar är olika starka. Räkna ut en nivå så att alla låter ungefär lika mycket och ingen klipper. */
+function lagomStarkt(buf){
+  let top = .01, sum = 0, n = 0;
+  for(let k = 0; k < buf.numberOfChannels; k++){ const d = buf.getChannelData(k); for(let i = 0; i < d.length; i += 3){ const v = Math.abs(d[i]); if(v > top) top = v; sum += v * v; n++; } }
+  return Math.min(.85 / top, .13 / (Math.sqrt(sum / n) || 1));
+}
 async function hamta(lat, steg){
   const id = lat.gor ? lat.id + '/' + spar.grad : lat.id;
   if(laddad && laddad.id === id) return laddad;
@@ -281,7 +292,7 @@ async function hamta(lat, steg){
     analyser[lat.id] = await Analys.analysera(kan, buf.sampleRate, p => steg(.5 + p * .5));
   }
   steg(1);
-  return laddad = {id, buf, an:analyser[lat.id]};
+  return laddad = {id, buf, an:analyser[lat.id], niva:lagomStarkt(buf)};
 }
 
 /* ---------- Skärmar ---------- */
@@ -307,7 +318,7 @@ function ritaMeny(){
   });
 }
 $('omLista').innerHTML = Latar.filter(l => l.av).map(l => `<p><b>${l.namn}</b><br>${l.av}</p>`).join('');
-$('tillOm').addEventListener('click', () => visa('om'));
+$('tillOm').addEventListener('click', () => { lasUpp(); $('teknik').textContent = `Ljud: ${ac.sampleRate} Hz. Skärpa: ${skarpa}.`; visa('om'); });
 $('grader').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ spar.grad = b.dataset.g; spara(); ritaMeny(); } });
 
 let jobb = 0;
@@ -346,11 +357,11 @@ function startaSpel(lat, d){
   if(P){ S.sjalv = drojning() + spar.offset / 1000 > .09 ? P.noter.concat(P.sjalv).sort((a, b) => a.t - b.t) : P.sjalv; S.egnaToner = S.sjalv === P.sjalv; }
   stank.length = 0; ord.length = 0; fallna.length = 0; ringar.length = 0;
   layout(); visa('spel');
-  spelare.starta(d.buf, Math.min(-1, B.noter[0].t - g.fall - .8), P && KOMP);
+  spelare.starta(d.buf, Math.min(-1, B.noter[0].t - g.fall - .8), P ? KOMP : d.niva);
 }
 function pausa(){ if(lage !== 'spel') return; S.tid = spelare.tid(); S.ner.forEach((o, i) => slapp(i)); spelare.stopp(); visa('paus'); }
 $('pausKnapp').addEventListener('click', pausa);
-$('fortsatt').addEventListener('click', () => { lasUpp(); visa('spel'); spelare.starta(S.d.buf, S.tid - 1.5, S.piano && KOMP); if(S.piano) while(S.sjalvNr > 0 && S.sjalv[S.sjalvNr - 1].t >= S.tid - 1.4) S.sjalvNr--; });
+$('fortsatt').addEventListener('click', () => { lasUpp(); visa('spel'); spelare.starta(S.d.buf, S.tid - 1.5, S.piano ? KOMP : S.d.niva); if(S.piano) while(S.sjalvNr > 0 && S.sjalv[S.sjalvNr - 1].t >= S.tid - 1.4) S.sjalvNr--; });
 document.addEventListener('visibilitychange', () => { if(document.hidden){ pausa(); if(lage === 'kalib') kalibPaus(); } });
 
 function tryck(bana, tid){
@@ -448,12 +459,13 @@ const FARG = [['#ef5b4a', '#b83a2d', '#ff9d8f'], ['#ffc93c', '#d89a12', '#ffe39a
 const REGNBAGE = [['#ef5b4a', '#b83a2d', '#ff9d8f'], ['#ff9838', '#cf6a12', '#ffc58c'], ['#ffd034', '#d89a12', '#ffe99a'], ['#4cc58a', '#22875f', '#9be5c6'], ['#45a9ec', '#1f74b3', '#a5d8fa'], ['#a07be6', '#6d49b5', '#d0bcf7']];
 const lugn = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
 const nuSek = () => performance.now() / 1000;
+let skarpa = 2, trog = 0; // hinner enheten inte rita sänks skärpan lite, så att ljudet får arbeta ifred
 const Y = {b:0, h:0, x:0, lb:0, s:0, mal:0, topp:0};
 const stank = [], ord = [], ringar = [], regn = [];
 for(let i = 0; i < 90; i++) regn.push({x:Math.random(), y:Math.random(), v:.7 + Math.random() * .6});
 const matt = document.createElement('div'); matt.style.cssText = 'position:fixed;visibility:hidden;padding:var(--t) 0 var(--b)'; document.body.appendChild(matt);
 function layout(){
-  const d = Math.min(2, window.devicePixelRatio || 1), b = window.innerWidth, h = window.innerHeight, st = getComputedStyle(matt);
+  const d = Math.min(skarpa, window.devicePixelRatio || 1), b = window.innerWidth, h = window.innerHeight, st = getComputedStyle(matt);
   if(duk.width !== Math.round(b * d) || duk.height !== Math.round(h * d)){ duk.width = Math.round(b * d); duk.height = Math.round(h * d); }
   c.setTransform(d, 0, 0, d, 0, 0);
   const n = S ? S.banor : 4, bred = Math.min(b - 12, h * (n > 4 ? 1.4 : 1.15), n > 4 ? 1000 : 860);
@@ -618,13 +630,16 @@ function text(s, x, y, z){ c.strokeStyle = '#17303d'; c.lineWidth = z * .22; c.s
 let sist = nuSek();
 function bild(){
   requestAnimationFrame(bild);
-  const nu = nuSek(), dt = Math.min(.05, nu - sist); sist = nu;
+  const nu = nuSek(), ruta = nu - sist, dt = Math.min(.05, ruta); sist = nu;
+  if(lage === 'spel' && ruta < .2){ trog += (ruta - trog) * .02; if(trog > .024 && skarpa > 1){ skarpa -= .5; trog = 0; layout(); } }
   if(duk.clientWidth !== Y.b || duk.clientHeight !== Y.h) layout();
   const mal = S ? S.fangade / S.noter.length : .12; vader += (mal - vader) * Math.min(1, dt * 1.5);
   himmel(vader, lage === 'paus' ? 0 : dt, nu);
   if(S && (lage === 'spel' || lage === 'paus' || lage === 'slut')) spelplan(dt, nu);
   molnrad(vader, nu);
 }
+/* Gör att spelet kan installeras på hemskärmen och spelas utan internet */
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 ritaMeny(); layout(); bild();
 window.Taktdropp = {get S(){ return S; }, spelare, spar, get lage(){ return lage; }}; // för felsökning
 })();

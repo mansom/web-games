@@ -2,7 +2,7 @@
    melodin är en lista med toner som spelaren själv spelar. Sex toner per låt, en burk för varje. */
 (function(root){
   'use strict';
-  const SR = 44100;
+  let SR = 44100; // ändras till samma som enhetens ljud (oftast 48000), annars låter det burkigt på iPad
   const STEG = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
   function freq(n){ // "F#4" -> Hz
     const m = /^([A-G])(#?)(\d)$/.exec(n);
@@ -44,7 +44,7 @@
         lagg('bas' + f.toFixed(2) + '/' + d.toFixed(3), v, t, d, 0, 0, s => { fas += f / SR; fas -= fas | 0; const saw = fas * 2 - 1; y += (saw - y) * (.05 + .12 * Math.exp(-s * 14));
           return (y * .7 + Math.sin(TAU * f * s) * .5) * Math.min(1, s * 300) * Math.min(1, (d - s) * 40) * Math.exp(-s * 1.5); }); },
       klink(t, f, v, pan){ // marimba-aktig
-        lagg('klink' + f.toFixed(2), v, t, .7, pan || 0, .35, s => (Math.sin(TAU * f * s) * Math.exp(-s * 6) + .35 * Math.sin(TAU * f * 3.93 * s) * Math.exp(-s * 22) + .12 * Math.sin(TAU * f * 9.2 * s) * Math.exp(-s * 45)) * Math.min(1, s * 900)); },
+        lagg('klink' + f.toFixed(2), v, t, .7, pan || 0, .35, s => (Math.sin(TAU * f * s) * Math.exp(-s * 6) + .2 * Math.sin(TAU * f * 3.93 * s) * Math.exp(-s * 22) + .03 * Math.sin(TAU * f * 9.2 * s) * Math.exp(-s * 45)) * Math.min(1, s * 900)); },
       flojt(t, l, f, v, pan){ const d = l * .92 + .08;
         lagg('flojt' + f.toFixed(2) + '/' + d.toFixed(3), v, t, d, pan || 0, .3, s => { const vib = 1 + .004 * Math.sin(TAU * 5.2 * s) * Math.min(1, s * 3), x = TAU * f * vib * s;
           return (Math.sin(x) + .28 * Math.sin(2 * x) + .16 * Math.sin(3 * x)) * Math.min(1, s * 90) * Math.min(1, (d - s) * 14); }); },
@@ -53,7 +53,7 @@
           return y * Math.min(1, s * 500) * Math.min(1, (d - s) * 50) * Math.exp(-s * 2.5); }); },
       matta(t, l, namn, v){ namn.forEach((q, i) => { const f = freq(q);
         lagg('matta' + q + '/' + l.toFixed(3), v, t, l, (i - 1) * .5, .15, s => (Math.sin(TAU * f * s) + .3 * Math.sin(TAU * f * 2.003 * s)) * Math.min(1, s * 6) * Math.min(1, (l - s) * 6)); }); },
-      kagge(t, v){ let fas = 0; lagg('kagge', v, t, .32, 0, 0, s => { fas += (46 + 130 * Math.exp(-s * 32)) / SR; return Math.sin(TAU * fas) * Math.exp(-s * 11) + (s < .004 ? slump() * .25 : 0); }); },
+      kagge(t, v){ let fas = 0; lagg('kagge', v, t, .32, 0, 0, s => { fas += (62 + 130 * Math.exp(-s * 30)) / SR; return Math.sin(TAU * fas) * Math.exp(-s * 13) * Math.min(1, s * 800); }); },
       virvel(t, v){ let y = 0; lagg('virvel', v, t, .22, .1, .12, s => { const b = slump(); y += (b - y) * .55; return ((b - y) * .8 * Math.exp(-s * 20) + y * .35 * Math.exp(-s * 26) + Math.sin(TAU * 190 * s) * .5 * Math.exp(-s * 30)); }); },
       hatt(t, v, oppen){ let y = 0; lagg(oppen ? 'oppen' : 'hatt', v, t, oppen ? .2 : .06, .35, 0, s => { const b = slump(); y += (b - y) * .7; return (b - y) * Math.exp(-s * (oppen ? 16 : 70)); }); },
       cymbal(t, v){ let y = 0; lagg('cymbal', v, t, 1.6, -.3, .1, s => { const b = slump(); y += (b - y) * .6; return (b - y) * Math.exp(-s * 2.8); }); },
@@ -62,9 +62,10 @@
         const d = Math.round(slag * .75 * SR);
         for(let i = d; i < n; i++) eko[i] += eko[i-d] * .38;
         for(let i = d; i < n; i++){ L[i] += eko[i-d] * .55; if(i >= 2 * d) R[i] += eko[i-2*d] * .5; }
-        let top = 0;
-        for(let i = 0; i < n; i++){ L[i] = Math.tanh(L[i] * 1.1); R[i] = Math.tanh(R[i] * 1.1); top = Math.max(top, Math.abs(L[i]), Math.abs(R[i])); }
-        const g = .85 / (top || 1), ton = SR * 1.2;
+        // ta bort den djupaste basen, som små högtalare bara skorrar av, och skala utan att klippa
+        [L, R].forEach(k => { for(let varv = 0; varv < 2; varv++){ const a = Math.exp(-TAU * 75 / SR); let x0 = 0, y0 = 0; for(let i = 0; i < n; i++){ const x = k[i]; y0 = a * (y0 + x - x0); x0 = x; k[i] = y0; } } });
+        let top = 0; for(let i = 0; i < n; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+        const g = .9 / (top || 1), ton = SR * 1.2;
         for(let i = 0; i < n; i++){ const u = g * Math.min(1, (n - i) / ton); L[i] *= u; R[i] *= u; }
         return {L, R, sr:SR};
       }
@@ -84,14 +85,20 @@
     }
   }
 
-  /* Pianoton: grundton och övertoner som klingar av, de ljusa först */
+  /* Pianoton: grundton och övertoner som klingar av, de ljusa först. Två lätt ostämda strängar
+     och en svag ton under ger värme, och lite rumsklang gör den mjukare. */
   function pianoton(namn){
-    const f = freq(namn), n = Math.round(SR * 2.6), ut = new Float32Array(n), TAU = Math.PI * 2;
-    for(let k = 1; k <= 9; k++){
-      const fk = f * k * Math.sqrt(1 + .0004 * k * k), a = Math.pow(k, -1.45) * (k === 1 ? .8 : 1), d = 1.3 + k * .9 + f / 900; if(fk > 15000) break;
-      for(let i = 0; i < n; i++){ const s = i / SR; ut[i] += a * Math.sin(TAU * fk * s) * (.65 * Math.exp(-s * d * 2.2) + .35 * Math.exp(-s * d * .6)); }
+    const f = freq(namn), n = Math.round(SR * 2.4), torr = new Float32Array(n), ut = new Float32Array(n), TAU = Math.PI * 2;
+    const ton = (fk, a, d) => { for(let i = 0; i < n; i++){ const s = i / SR; torr[i] += a * Math.sin(TAU * fk * s) * (.6 * Math.exp(-s * d * 2.4) + .4 * Math.exp(-s * d * .6)); } };
+    ton(f / 2, .16, 2.2);
+    for(let k = 1; k <= 6; k++){
+      const fk = f * k * Math.sqrt(1 + .0003 * k * k), a = Math.pow(k, -2) * .5, d = 1.2 + k * 1.1 + f / 900; if(fk > 7000) break;
+      ton(fk * 1.0004, a, d); ton(fk * .9996, a, d);
     }
-    let top = 0; for(let i = 0; i < n; i++){ ut[i] *= Math.min(1, i / 90) * Math.min(1, (n - i) / 4000); top = Math.max(top, Math.abs(ut[i])); }
+    let y = 0; const rum = [[.013, .16], [.029, .13], [.047, .1], [.071, .08], [.103, .05]].map(q => [Math.round(q[0] * SR), q[1]]), mjuk = 1 - Math.exp(-TAU * 1800 / SR), eko = new Float32Array(n);
+    for(let i = 0; i < n; i++){ torr[i] *= .5 - .5 * Math.cos(Math.PI * Math.min(1, i / (SR * .005))); y += (torr[i] - y) * mjuk; eko[i] = y; }
+    let top = 0;
+    for(let i = 0; i < n; i++){ let v = torr[i]; rum.forEach(q => { if(i >= q[0]) v += eko[i - q[0]] * q[1]; }); ut[i] = v * Math.min(1, (n - i) / (SR * .2)); top = Math.max(top, Math.abs(ut[i])); }
     for(let i = 0; i < n; i++) ut[i] /= top;
     return {ljud:ut, sr:SR};
   }
@@ -200,6 +207,7 @@
   }
 
   root.pianoton = pianoton;
+  root.ljudfrekvens = hz => { SR = hz; };
   root.Latar = [
     // av = vem som gjort en inspelad låt. Den visas under "Om musiken", det kräver licensen (CC BY 4.0).
     {id:'blinka', namn:'Blinka lilla stjärna', info:'Lugn', gor:blinka},
