@@ -9,7 +9,17 @@ Kompet spelar av sig själv, men melodin hörs när man trycker. Långa toner h�
 
 **Spela med i musiken** är inspelade låtar och egna ljudfiler. Där räknar spelet ut banan genom att lyssna på låten.
 
-Tre svårighetsgrader: Duggregn (lugnast, färre droppar), Regn och Ösregn (tätast, ibland två droppar samtidigt).
+## Poäng
+
+- "Mitt i!" ger 10 poäng, lite tidigt eller sent ger 5.
+- Långa toner ger 10 poäng i sekunden så länge man håller, och 10 till om man håller ut.
+- Många i rad gör allt värt mer: ×2 efter 10, ×3 efter 20 och ×4 efter 30.
+- Glittrande droppar ger dubbelt. Tar man alla i en glittersvit blir det stjärnregn och 100 poäng extra.
+- Rekordet sparas i webbläsaren för varje låt och svårighetsgrad.
+
+## Svårighetsgrader
+
+Tre stycken: Duggregn (lugnast, färre droppar), Regn och Ösregn (tätast, ibland två droppar samtidigt).
 På dator spelar man med S, D, F, J, K och L i pianolåtarna, och med D, F, J och K i de andra.
 
 ## Filer
