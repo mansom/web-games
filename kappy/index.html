@@ -37,11 +37,13 @@ h1{flex:1;margin:0;font-size:clamp(32px,6vw,52px);line-height:1.05;color:#e8591a
 .ib svg{width:24px;height:24px}
 #games{grid-area:games;display:flex;flex-direction:column;padding:14px 0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 /* margin:auto centrerar listan men låter den ändå scrollas hela vägen när den inte får plats */
-#gamesIn{margin:auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px;padding-bottom:8px}
+/* högst två i bredd, och aldrig så smala att namnen sticker ut */
+#gamesIn{flex:none;margin:auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(max(320px,40%),100%),1fr));gap:18px;padding-bottom:8px}
 .game{display:flex;align-items:center;gap:16px;background:#fff;border-radius:28px;padding:16px 20px;box-shadow:0 8px 0 #e9a77a;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s;min-height:132px}
 .game:active{transform:translateY(5px);box-shadow:0 3px 0 #e9a77a}
 .game .ic{width:100px;height:100px;flex:none}
-.game b{display:block;font-size:26px;line-height:1.1}
+.game div{flex:1}
+.game b{display:block;font-size:26px;line-height:1.1;overflow-wrap:break-word}
 .game span{display:block;font-size:16px;opacity:.75;margin-top:4px}
 .game i{display:inline-block;font-style:normal;margin-top:8px;background:#ffefe2;border-radius:12px;padding:2px 10px;font-weight:600;font-size:15px}
 
